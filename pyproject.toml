@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pxd-trans-jepa"
+version = "0.1.0"
+description = "Equivariant transition-path learning and neural CI-NEB on frozen PxD-World"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = [
+    "ase>=3.23",
+    "e3nn>=0.4.4",
+    "numpy>=1.24",
+    "pxd-world>=0.3.0,<0.4",
+    "scipy>=1.10",
+    "torch>=2.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4", "ruff>=0.6"]
+
+[project.scripts]
+pxd-trans-train = "pxd_trans_jepa.cli:train_main"
+pxd-trans-rollout = "pxd_trans_jepa.cli:rollout_main"
+pxd-trans-bench = "pxd_trans_jepa.cli:bench_main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["pxd_trans_jepa*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
