@@ -86,13 +86,16 @@ def rollout_transition_path(
     n_branches: int = 1,
     generator: torch.Generator | None = None,
     fixed_progress: bool = True,
+    prealigned: bool = False,
 ) -> TransitionPathResult:
-    """Generate K+1 images with 2 + n_branches*(K-1) frozen force calls.
+    """Generate K+1 images with 2 + n_branches*(K-1) frozen force calls,
+    plus one midpoint probe per branch for chord-conditioned operators.
 
     Endpoints share a site order, lattice winding and COM gauge. Each flow
     branch receives fresh prior draws. No band optimization or reference NEB
     data enter this function. For a changing lattice the reported Cartesian
     normal force is a diagnostic only and omits cell degrees of freedom.
+    Set prealigned only for unwrapped, fixed-cell, corresponding endpoints.
     """
     start = perf_counter()
     calls_before = oracle.force_calls
@@ -116,6 +119,7 @@ def rollout_transition_path(
             flow_steps=flow_steps,
             generator=generator,
             fixed_progress=fixed_progress,
+            prealigned=prealigned,
         )
         if not torch.isfinite(chain.energies).all() or not torch.isfinite(chain.forces).all():
             raise FloatingPointError("Nonfinite path energy or force")

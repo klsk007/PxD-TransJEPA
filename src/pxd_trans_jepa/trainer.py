@@ -10,8 +10,8 @@ from pxd_epc.sadl import sadl_excitation, sadl_supply_loss, sadl_transmission
 from torch import Tensor, nn
 
 from ._path import generate_chain, neb_components
-from .alignment import align_states, remove_acoustic_translation
-from .intent_operator import IsomorphicIntentOperator
+from .alignment import align_states, remove_acoustic_translation, unwrapped_alignment
+from .intent_operator import ChordCondition, IsomorphicIntentOperator
 from .oracle import ElectroAtomicState, FrozenPxDOracle
 
 
@@ -37,12 +37,16 @@ def variational_mep_loss(
     arrival_weight: float = 0.001,
     climb_weight: float = 1.0,
     fixed_progress: bool = True,
+    prealigned: bool = False,
+    checkpoint_oracle: bool = False,
 ) -> dict[str, Tensor]:
     """Train a path using only two fixed-cell endpoints and the frozen PES.
 
     Pass cached endpoint states to avoid reevaluating them. Intermediate
     image forces always have their full coordinate response. The energy
     argmax picks an interior image and is not itself differentiated.
+    Use checkpoint_oracle to trade one extra oracle call per interior image
+    for lower memory. This option requires backward() without explicit inputs.
     """
 
     def endpoint(x):
@@ -52,7 +56,15 @@ def variational_mep_loss(
     if not torch.equal(a.cell, b.cell):
         raise ValueError("Cartesian CI-NEB requires a common fixed cell")
     chain = generate_chain(
-        model, oracle, a, b, steps, create_graph=True, fixed_progress=fixed_progress
+        model,
+        oracle,
+        a,
+        b,
+        steps,
+        create_graph=True,
+        fixed_progress=fixed_progress,
+        prealigned=prealigned,
+        checkpoint_oracle=checkpoint_oracle,
     )
     perp, parallel = neb_components(chain.positions, chain.energies, chain.forces)
     normal = perp.square().sum((-1, -2)).mean()
@@ -104,6 +116,8 @@ class TransJEPATrainer(nn.Module):
         noise: Tensor | None = None,
         tau: Tensor | float | None = None,
         generator: torch.Generator | None = None,
+        prealigned: bool = False,
+        condition: ChordCondition | None = None,
     ) -> dict[str, Tensor]:
         """One local/goal pair. Default goal is the endpoint.
 
@@ -117,8 +131,11 @@ class TransJEPATrainer(nn.Module):
         now, near, goal = trajectory[t], trajectory[t + 1], trajectory[end]
         if now.forces is None or near.forces is None:
             raise ValueError("Stage 1 requires forces")
-        pair = align_states(now, near)
-        previous = -align_states(now, trajectory[t - 1]).displacement if t else None
+        match = unwrapped_alignment if prealigned else align_states
+        pair = match(now, near)
+        previous = -match(now, trajectory[t - 1]).displacement if t else None
+        if condition is not None and (condition.index != t or condition.steps != end):
+            raise ValueError("Midpoint condition must refer to this step and goal")
         truth = remove_acoustic_translation(
             pair.displacement - self.model.alpha0 * now.forces, now.masses
         ).detach()
@@ -141,7 +158,15 @@ class TransJEPATrainer(nn.Module):
         z = self.model.projector(now)
         common = dict(previous=previous, flow_state=flow, tau=time)
         local = self.model(now, near, alignment=pair, z_current=z, **common)
-        distant = self.model(now, goal, stop_grad=True, z_current=z.detach(), **common)
+        distant = self.model(
+            now,
+            goal,
+            stop_grad=True,
+            z_current=z.detach(),
+            alignment=match(now, goal),
+            condition=condition,
+            **common,
+        )
         local_loss = (local.drift - velocity).square().mean()
         goal_loss = (distant.drift - velocity).square().mean()
         quotient = (distant.drift - local.drift.detach()).square().mean()

@@ -143,6 +143,21 @@ class Alignment:
         return strain_to_irreps(self.strain)
 
 
+def unwrapped_alignment(current: ElectroAtomicState, target: ElectroAtomicState) -> Alignment:
+    """Preserve a supplied fixed-cell site correspondence and lattice winding.
+
+    Use only after resolving the endpoint gauge. In a half-cell hop a second
+    minimum-image choice can reverse the requested direction of travel.
+    """
+    if not torch.equal(current.z, target.z) or not torch.equal(current.cell, target.cell):
+        raise ValueError("Unwrapped pairs require a common species order and fixed cell")
+    return Alignment(
+        remove_acoustic_translation(target.pos - current.pos, current.masses),
+        torch.zeros_like(current.cell),
+        torch.arange(len(current.z), device=current.pos.device),
+    )
+
+
 def _sinkhorn(cost: Tensor, temperature: float, iterations: int) -> Tensor:
     """Doubly stochastic entropic assignment with unit site marginals."""
     log_plan = -cost / temperature

@@ -234,6 +234,24 @@ class INTACTCoupler(nn.Module):
 
 
 @dataclass(frozen=True)
+class ChordCondition:
+    """Global progress and a fixed, unoptimized midpoint force in the initial gauge."""
+
+    chord: Tensor
+    normal_force: Tensor
+    index: int
+    steps: int
+
+    @classmethod
+    def from_midpoint(cls, chord: Tensor, forces: Tensor, steps: int) -> ChordCondition:
+        if steps < 2 or forces.shape != chord.shape:
+            raise ValueError("Need at least two steps and one midpoint force per atom")
+        axis = chord / chord.norm().clamp_min(1e-12)
+        normal = forces - (forces * axis).sum() * axis
+        return cls(chord, normal, 0, steps)
+
+
+@dataclass(frozen=True)
 class TransitionOutput:
     """A conditional velocity during CFM, or a sampled proposal at inference."""
 
@@ -262,6 +280,7 @@ class IsomorphicIntentOperator(nn.Module):
         max_step: float = 0.30,
         alpha0: float = 0.01,
         noise_scale: float = 0.10,
+        chord_conditioned: bool = False,
     ):
         super().__init__()
         if not isinstance(channels, int) or channels <= 0:
@@ -276,6 +295,7 @@ class IsomorphicIntentOperator(nn.Module):
             max_step=max_step,
             alpha0=alpha0,
             noise_scale=noise_scale,
+            chord_conditioned=chord_conditioned,
         )
         c = self.channels = channels
         self.step_size, self.max_step = step_size, max_step
@@ -290,10 +310,40 @@ class IsomorphicIntentOperator(nn.Module):
         self.volume_head = nn.Linear(c, 1)
         self.shear_head = nn.Linear(c, 1, bias=False)
         self.landscape = nn.Sequential(nn.Linear(c + 1, c), nn.SiLU(), nn.Linear(c, 2))
+        self.chord_conditioned = chord_conditioned
+        if chord_conditioned:
+            # Predict a positive site compliance from invariant features.
+            self.compliance = nn.Sequential(nn.Linear(c + 3, c), nn.SiLU(), nn.Linear(c, 1))
+            nn.init.zeros_(self.compliance[-1].weight)
+            nn.init.constant_(self.compliance[-1].bias, -math.log(3))
         # Start from a bounded step along the reaction coordinate. Learned
         # transverse residuals and anisotropic flow can bend this starting path.
         nn.init.zeros_(self.step_head.weight)
         nn.init.zeros_(self.step_head.bias)
+
+    def _chord_drift(
+        self, d: Tensor, h: Tensor, residual: Tensor, condition: ChordCondition
+    ) -> Tensor:
+        """Advance one interval with a learned transverse response.
+
+        For a fixed response b and no residual, d / remaining plus the
+        correction below traces A + s(B-A) + sin²(πs)b. Both the response
+        and the polar residual can change at each new electro-atomic state.
+        """
+        i, steps = condition.index, condition.steps
+        left = steps - i
+        chord, force = condition.chord, condition.normal_force
+        scale = chord.norm().clamp_min(1e-8)
+        inputs = torch.cat(
+            (h, _norm(chord) / scale, _norm(force).asinh(), scale.expand(len(d), 1)), dim=1
+        )
+        bend = 0.16 * self.compliance(inputs).sigmoid() * force
+        # Global clipping preserves the direction of the collective response.
+        bend = bend / (1 + (bend.norm() / (0.28 * scale)).square()).sqrt()
+        wave = math.sin(math.pi * (i + 1) / steps) ** 2
+        wave -= (1 - 1 / left) * math.sin(math.pi * i / steps) ** 2
+        residual = residual / (1 + residual.square().sum(dim=1, keepdim=True)).sqrt()
+        return d / left + wave * bend + 0.3 * (scale / steps) * residual
 
     def _velocity(
         self,
@@ -333,6 +383,7 @@ class IsomorphicIntentOperator(nn.Module):
         z_target: Tensor | None = None,
         flow_state: Tensor | None = None,
         tau: Tensor | float | None = None,
+        condition: ChordCondition | None = None,
     ) -> TransitionOutput:
         """Evaluate a crystal pair. Optional noise is an actual prior draw in Å.
 
@@ -371,7 +422,12 @@ class IsomorphicIntentOperator(nn.Module):
         distance2 = d.square().sum(dim=-1)
         direction = d / (distance2.pow(4).sum() + self.step_size**8).pow(1 / 8)
         residual = project_channels(self.residual, polar).squeeze(1)
-        mean = self.step_size * (2 * length.sigmoid() * direction + residual)
+        if condition is not None:
+            if not self.chord_conditioned:
+                raise ValueError("Midpoint conditioning was not enabled for this operator")
+            mean = self._chord_drift(d, h, residual, condition)
+        else:
+            mean = self.step_size * (2 * length.sigmoid() * direction + residual)
         mean = remove_acoustic_translation(mean, masses)
 
         if flow_state is None and mode == "deterministic":

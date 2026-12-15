@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import torch
 from torch import Tensor
+from torch.utils.checkpoint import checkpoint
 
-from .alignment import align_states
-from .intent_operator import IsomorphicIntentOperator, TransitionOutput
+from .alignment import align_states, unwrapped_alignment
+from .intent_operator import ChordCondition, IsomorphicIntentOperator, TransitionOutput
 from .oracle import ElectroAtomicState, FrozenPxDOracle
 
 
@@ -54,6 +55,43 @@ class Chain:
     final_permutation: Tensor
 
 
+def _checkpointed_state(oracle: FrozenPxDOracle, graph) -> ElectroAtomicState:
+    """Retain only one image's full SCF graph at a time during ordinary backward().
+
+    Replay a *whole* frozen model call, including EqV3 hook installation and
+    cleanup. Reentrant checkpoint runs the first pass under no_grad, but
+    extract_state enables the internal gradients needed to calculate forces.
+    During replay, request full implicit derivatives of the returned forces
+    and features. The fixed cell and connectivity are constant.
+    """
+    channels = (
+        "energy",
+        "forces",
+        "s_1",
+        "h_1",
+        "coeff",
+        "delta_coeff_scf",
+        "charges",
+        "dipoles_cart",
+        "phi",
+        "field_cart",
+        "k_tf",
+        "edge_vec",
+    )
+    metadata = None
+
+    def evaluate(pos):
+        nonlocal metadata
+        replay = torch.is_grad_enabled()
+        state = oracle.extract_state(replace(graph, pos=pos), create_graph=replay)
+        if not replay:
+            metadata = state
+        return tuple(getattr(state, key) for key in channels)
+
+    outputs = checkpoint(evaluate, graph.pos, use_reentrant=True)
+    return replace(metadata, pos=graph.pos, **dict(zip(channels, outputs)))
+
+
 def generate_chain(
     model: IsomorphicIntentOperator,
     oracle: FrozenPxDOracle,
@@ -66,6 +104,8 @@ def generate_chain(
     flow_steps: int = 3,
     generator: torch.Generator | None = None,
     fixed_progress: bool = True,
+    prealigned: bool = False,
+    checkpoint_oracle: bool = False,
 ) -> Chain:
     """Autoregress in an unwrapped endpoint gauge, pinning the last image.
 
@@ -76,17 +116,32 @@ def generate_chain(
     """
     if steps < 2:
         raise ValueError("A transition needs at least two steps")
-    endpoints = align_states(a, b)
+    endpoints = unwrapped_alignment(a, b) if prealigned else align_states(a, b)
     if not torch.allclose(a.masses, endpoints.apply(b.masses)):
         raise ValueError("Endpoint isotope masses differ after assignment")
     chord = endpoints.displacement
     axis = chord / chord.norm().clamp_min(1e-12)
     final_pos = (a.pos + chord) @ torch.linalg.solve(a.cell, b.cell)
     changing_cell = not torch.equal(a.cell, b.cell)
+    if checkpoint_oracle and (changing_cell or not create_graph or a.cell.requires_grad):
+        raise ValueError("Oracle checkpointing needs a fixed cell and create_graph=True")
+    probe = None
+    if model.chord_conditioned:
+        if changing_cell:
+            raise ValueError("Midpoint conditioning requires a fixed cell")
+        # The force at the arithmetic midpoint depends only on the frozen
+        # endpoints. It has no operator gradient or band relaxation steps.
+        midpoint = oracle.extract_state(a.graph_at(a.pos + chord / 2))
+        probe = ChordCondition.from_midpoint(chord, midpoint.forces, steps)
     goal = model.projector(b)
     current, previous = a, None
     states, outputs = [a], []
     for i in range(steps):
+        alignment = None
+        if prealigned or probe is not None:
+            # Transport the endpoint assignment consistently through the
+            # band, even at exact lattice face or species-assignment ties.
+            alignment = replace(endpoints, displacement=final_pos - current.pos)
         output = model(
             current,
             b,
@@ -95,6 +150,8 @@ def generate_chain(
             mode=mode,
             flow_steps=flow_steps,
             generator=generator,
+            alignment=alignment,
+            condition=replace(probe, index=i) if probe is not None else None,
         )
         outputs.append(output)
         if i == steps - 1:
@@ -116,7 +173,11 @@ def generate_chain(
             if cell.det() * current.cell.det() <= 0:
                 raise ValueError("Cell update changed handedness")
             pos = pos @ torch.linalg.solve(current.cell, cell)
-        current = oracle.extract_state(current.graph_at(pos, cell), create_graph=create_graph)
+        graph = current.graph_at(pos, cell)
+        if checkpoint_oracle:
+            current = _checkpointed_state(oracle, graph)
+        else:
+            current = oracle.extract_state(graph, create_graph=create_graph)
         previous = step
         states.append(current)
     states.append(b)

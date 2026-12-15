@@ -1,0 +1,24 @@
+{
+  "pxd_world": "0.3.0",
+  "cluster_root": "/path/to/hpc_home/running/PxD_TransJEPA_v020/PxD-World/src",
+  "staging_tar_sha256": "92b5db13a5031a9b128c66dd88c939310864e0f0022ce64ff25ae9171838fba2",
+  "files": {
+    "pxd_epc/__init__.py": "262e0530a05930c7e6917603ef4c07706451b9dedcd041648a38b0326288742d",
+    "pxd_epc/_polar.py": "f2bc2e6f61da8514fe2748b61781d37e6c702ffe024b74a89039a9ab2cf8d8ef",
+    "pxd_epc/_response_residual.py": "aff7d93c07c5032968857d87d93d2e4b2411770ed9b9d0c6e74ce32c0dbc95b0",
+    "pxd_epc/backbone.py": "60a2ac2fde2feb056763e7e02aa46694a2badb00218d49596f9356dccbc9720d",
+    "pxd_epc/cli.py": "e07a5b4e9c75bd7d7a82a1fadf697f81197dc0989bb142dd105d5a1e2feb8b4d",
+    "pxd_epc/dielectric.py": "20012f5992cfe804e3cd76afab9f703f3119d7897d0f86cc542e39d4fff9a680",
+    "pxd_epc/epc_functional.py": "31727500fa054c67a04cf7a74f4eb494f28cec87eef794853e0ee24b08e6f5f1",
+    "pxd_epc/flow_epc.py": "9eecbabdfb8fb798c0af7a3f001e822c7fd402682251e64fa498285125c91a4e",
+    "pxd_epc/graph.py": "cfee481f5f01102f129ce16cd5c493e40d8c23f66a2b62cd4f4d6b7712ea22cd",
+    "pxd_epc/model.py": "1dbf08d432928f6e7ea431b896a639c4c192c486b722158773bd18f6afadd28e",
+    "pxd_epc/sadl.py": "48742da5b051aa0492c76bb6b2dfb28ec954773420540427667b82d696cff688",
+    "pxd_epc/screening.py": "8e949b176b91cc7ccd6a3b4bdeed15e570ebf9064c1bf767d826eed0890c86c7",
+    "pxd_epc/trainer.py": "2b3180d55da4aa1d4a71abbed53bb3ad216237785f74bc0b785328648dc9b2bc",
+    "pxd_epc/variational_scf.py": "10c8b52213fc9234fcf76923172697635a7b7f944dc6f3369dc8ff67508557ef",
+    "pxd_epc/vasp_io.py": "4699dc0bf0e222d22972e248cb0930e1b2ceed01f1681da7ccda13cd9a088a92",
+    "pxd_epc/wannier_epw.py": "753e660df193cc38b9f87836145580fac0a3fc51b1c2539c2c479d22d48fa876",
+    "pxd_world/__init__.py": "eb0ac73ea9a529b8ef3a2ae91bc88067dd84022ac10c4d100d3a98161613a68b"
+  }
+}

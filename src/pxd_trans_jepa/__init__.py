@@ -12,7 +12,7 @@ from .oracle import ElectroAtomicState, FrozenPxDOracle
 from .rollout import TransitionPathResult, compare_with_ase_neb, rollout_transition_path
 from .trainer import TransJEPATrainer, variational_mep_loss
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "Alignment",

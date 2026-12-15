@@ -1,0 +1,2136 @@
+{
+  "provenance": {
+    "model_sha256": {
+      "/path/to/hpc_home/running/PxD_EPC/runs/plan_b_scf_20261214/pxd_scf_sadl_fast/best_joint.pt": "a98074e952805be27508881b45f423751ecfef27e103699831dfddf9e0eb42f2",
+      "/path/to/hpc_home/running/eqv3_nep_v1/omat24_gradient.pt": "1c4b9139c1a14094ed724c3addd584ce07afaf0032e1ec77490d2c60ed8b8a2b",
+      "/path/to/hpc_home/running/PxD_EPC/repo_plan_b_scf_20261214/eden-readout.yaml": "f125b1452e740f4556c62f7d7af8a4e7afeb10d25e88c51b6a7ffcd4298d80ab"
+    },
+    "device": "NVIDIA L40",
+    "dtype": "torch.float32",
+    "torch_version": "2.5.1+cu121",
+    "host": "node13",
+    "job_id": "327976"
+  },
+  "energy_reference": "VASP single point minus R_A at fixed lattice; no VASP NEB",
+  "density": "CHGCAR FFT grid minus PAW SAD; relative denominator is L1 of frame minus R_A DFT deformation. Total-valence denominator also recorded.",
+  "cases": {
+    "H3S_175GPa": {
+      "reference": "/path/to/hpc_home/running/PxD_EPC/hydride_vasp_v1/groups/H3S_175GPa/ref",
+      "paw": [
+        "S_h",
+        "H_h"
+      ],
+      "kpoints_source": "INCAR KSPACING/KGAMMA",
+      "frames_sha256": "b31439897392ba8f01787b4ed3730f4957be5fdc538602e724e7d75329433117",
+      "geometry": {
+        "numbers": [
+          16,
+          16,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "cell": [
+          [
+            2.98,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.98,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            2.98
+          ]
+        ],
+        "frames": {
+          "R_A": [
+            [
+              0.0008673320631011732,
+              0.001001360759802141,
+              0.0003286524056448666
+            ],
+            [
+              1.4909514266012005,
+              1.50150410810429,
+              1.479725891868216
+            ],
+            [
+              0.0005902816017073206,
+              1.4197247270871958,
+              -0.02987285785626442
+            ],
+            [
+              0.0014545458894607113,
+              0.03099974819686676,
+              1.5618847044144482
+            ],
+            [
+              0.0008916929266131539,
+              1.5193100028619704,
+              1.4618894562477398
+            ],
+            [
+              1.4912052945695886,
+              -0.02087118135591504,
+              1.4618098696591904
+            ],
+            [
+              1.4906923072874612,
+              1.5195020128230308,
+              0.022157650131804506
+            ]
+          ],
+          "R_linear_mid": [
+            [
+              0.003774086315878102,
+              0.003387771707956668,
+              0.00588475872741305
+            ],
+            [
+              1.488524489418318,
+              1.4986426630084728,
+              1.4958876034025574
+            ],
+            [
+              0.012561102007962765,
+              1.4577488744883915,
+              -0.018141496072309027
+            ],
+            [
+              0.013019053769811379,
+              0.018506595951510038,
+              1.5478412790075944
+            ],
+            [
+              -0.03721710469056918,
+              1.5077425072294608,
+              1.471907461196095
+            ],
+            [
+              1.4777671528013558,
+              -0.007662657770362267,
+              0.7276858033074324
+            ],
+            [
+              1.503443069913237,
+              1.50743871468842,
+              0.05782851279016568
+            ]
+          ],
+          "R_CINEB_saddle": [
+            [
+              0.0007391017459789669,
+              0.005783134150727582,
+              -0.07193986422987392
+            ],
+            [
+              1.490982677180358,
+              1.4957570299112433,
+              1.57465208552326
+            ],
+            [
+              0.0007453976711725952,
+              1.495739190309847,
+              0.037670918330545894
+            ],
+            [
+              0.0024689326017736015,
+              0.005781460729550064,
+              1.4080280812824801
+            ],
+            [
+              0.0006970767036660178,
+              1.4958314088618665,
+              1.4652673196487862
+            ],
+            [
+              1.493596441205841,
+              0.006090974587807332,
+              0.7517088821372768
+            ],
+            [
+              1.490410768535979,
+              1.4959243306359917,
+              0.09455361599348294
+            ]
+          ],
+          "R_TransJEPA_saddle": [
+            [
+              0.004243227981557236,
+              0.0021851019401436522,
+              -0.03783876459130647
+            ],
+            [
+              1.487648148417999,
+              1.4995119975347404,
+              1.5402151196168958
+            ],
+            [
+              0.014675440595080242,
+              1.465048234297741,
+              -0.016383255003184105
+            ],
+            [
+              0.012845302328993663,
+              0.019852501659501143,
+              1.5490777342485487
+            ],
+            [
+              -0.03212539818830313,
+              1.5087961362142448,
+              1.4655173866914808
+            ],
+            [
+              1.481492895961334,
+              -0.004526477453451805,
+              0.7276478855775892
+            ],
+            [
+              1.5056362341647642,
+              1.5052055524129753,
+              0.0420514791177809
+            ]
+          ]
+        }
+      },
+      "frames": {
+        "R_A": {
+          "version": "vasp.6.3.2 27Jun22 (build Jan 07 2024 21:48:13) complex",
+          "converged": true,
+          "grid": [
+            56,
+            56,
+            56
+          ],
+          "k_mesh": [
+            11,
+            11,
+            11
+          ],
+          "nkpts": 666,
+          "nbands": 12,
+          "nelect": 17.0,
+          "elapsed_s": 28.272,
+          "TOTEN_eV": -13.16885481,
+          "sigma0_eV": -13.16870813,
+          "forces_eV_A": [
+            [
+              0.000285,
+              -0.038651,
+              0.039387
+            ],
+            [
+              -0.000452,
+              0.02839,
+              -0.028757
+            ],
+            [
+              0.000672,
+              0.028438,
+              0.007019
+            ],
+            [
+              -0.000694,
+              -0.00675,
+              -0.029135
+            ],
+            [
+              0.000232,
+              -0.005556,
+              0.005494
+            ],
+            [
+              0.000168,
+              -0.037938,
+              -0.032193
+            ],
+            [
+              -0.000212,
+              0.032067,
+              0.038185
+            ]
+          ],
+          "force_norm_eV_A": 0.1070282970480237,
+          "fmax_eV_A": 0.05518438905161495,
+          "host": "node24",
+          "job_id": "327963",
+          "ranks": 8,
+          "inputs_sha256": {
+            "POSCAR": "18693277e9e859503266daa6fdbe63537c834a729f766ace23fcb4c1f3b7d2c9",
+            "POTCAR": "8320b6474590f32305aa11b45030973efc9aeb8d9b131dade711a76ea6d88cc2",
+            "INCAR": "b2916141318ae9651f6b5b33dfbfbd7a93839207dfee8b7e49fe3eae28bfae18"
+          },
+          "outputs_sha256": {
+            "OUTCAR": "2e754f8287072f2f698743d7ab4fe634defc12f2e6604e6c29312f0e28c7812f",
+            "CHGCAR": "94715b352d317edbd9bb13d8b337ea11429364b5c01fbf8e175a8a17f42bf19c"
+          },
+          "incar": "SYSTEM = PxD-EPC High-Pressure Hydride Superconductor\nPREC = Accurate\nENCUT = 650.0\nEDIFF = 1E-7\nNELM = 120\nALGO = Normal\nISMEAR = 1\nSIGMA = 0.20\nKSPACING = 0.200\nKGAMMA = .TRUE.\nISPIN = 1\nNSW = 0\nIBRION = -1\nISIF = 2\nLREAL = .FALSE.\nADDGRID = .TRUE.\nLASPH = .TRUE.\nLCHARG = .TRUE.\nLWAVE = .FALSE.\nNEDOS = 2001\nNCORE = 4\n",
+          "directory": "/path/to/hpc_home/running/PxD_TransJEPA_v020/work/H3S_175GPa/vasp/R_A/a5186fb21932e00b",
+          "poscar_to_input_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "max_header_fractional_difference": 4.6126496267007155e-07,
+          "E_rho_pct": 1.1692548705335717,
+          "integrated_valence_vasp_e": 16.999999999750624,
+          "integrated_valence_pred_e": 16.989997908933276,
+          "integrated_sad_e": 16.999999999199925,
+          "pxd_scf_iters": 3,
+          "pxd_scf_residual": 2.1816771322846762e-07,
+          "barrier_TOTEN_meV": 0.0,
+          "barrier_sigma0_meV": 0.0
+        },
+        "R_linear_mid": {
+          "version": "vasp.6.3.2 27Jun22 (build Jan 07 2024 21:48:13) complex",
+          "converged": true,
+          "grid": [
+            56,
+            56,
+            56
+          ],
+          "k_mesh": [
+            11,
+            11,
+            11
+          ],
+          "nkpts": 666,
+          "nbands": 12,
+          "nelect": 17.0,
+          "elapsed_s": 28.279,
+          "TOTEN_eV": -12.95705335,
+          "sigma0_eV": -12.95729208,
+          "forces_eV_A": [
+            [
+              -0.036293,
+              -0.118141,
+              -1.19408
+            ],
+            [
+              -0.111854,
+              -0.038023,
+              1.435562
+            ],
+            [
+              0.008383,
+              0.11003,
+              0.086081
+            ],
+            [
+              -0.027889,
+              0.005163,
+              0.135469
+            ],
+            [
+              0.109013,
+              0.00956,
+              -0.081329
+            ],
+            [
+              0.05181,
+              0.080618,
+              0.041366
+            ],
+            [
+              0.006828,
+              -0.049207,
+              -0.423068
+            ]
+          ],
+          "force_norm_eV_A": 1.940509923671353,
+          "fmax_eV_A": 1.4404149824578334,
+          "host": "node24",
+          "job_id": "327963",
+          "ranks": 8,
+          "inputs_sha256": {
+            "POSCAR": "9e3a8129abec60460cf77fe19d9a2a19830a4c403bf81b75ea5345770f8f514b",
+            "POTCAR": "8320b6474590f32305aa11b45030973efc9aeb8d9b131dade711a76ea6d88cc2",
+            "INCAR": "f22ba0b00f28e1cd57e27acededc907d01eebe7a8147f097d58d1e7ac70ad29d"
+          },
+          "outputs_sha256": {
+            "OUTCAR": "599d8bb23bc7b9b4522f5aaab68e62403db1b2c0bb181dc0ca854d7f08a40a37",
+            "CHGCAR": "fd743760aa3472df8f9aad05e51637d7bad89b37a1abe55f4b26e72ed741ca0d"
+          },
+          "incar": "SYSTEM = PxD-EPC High-Pressure Hydride Superconductor\nPREC = Accurate\nENCUT = 650.0\nEDIFF = 1E-7\nNELM = 120\nALGO = Normal\nISMEAR = 1\nSIGMA = 0.20\nKSPACING = 0.200\nKGAMMA = .TRUE.\nISPIN = 1\nNSW = 0\nIBRION = -1\nISIF = 2\nLREAL = .FALSE.\nADDGRID = .TRUE.\nLASPH = .TRUE.\nLCHARG = .TRUE.\nLWAVE = .FALSE.\nNEDOS = 2001\nNCORE = 4\nNGXF = 56\nNGYF = 56\nNGZF = 56\n",
+          "directory": "/path/to/hpc_home/running/PxD_TransJEPA_v020/work/H3S_175GPa/vasp/R_linear_mid/b34c4564adb1d8be",
+          "poscar_to_input_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "max_header_fractional_difference": 4.746605340444354e-07,
+          "E_rho_pct": 1.1078373742448855,
+          "integrated_valence_vasp_e": 16.999999994039683,
+          "integrated_valence_pred_e": 16.988981482436195,
+          "integrated_sad_e": 17.000000000591225,
+          "delta_error_l1_e": 0.20227977448580597,
+          "delta_vasp_l1_e": 0.5142069215637832,
+          "delta_total_vasp_l1_e": 1.4368974588173649,
+          "E_delta_Ne_pct": 1.1898810263870938,
+          "E_delta_rel_pct": 39.33820530276833,
+          "E_delta_rel_total_valence_pct": 14.077537213566503,
+          "pxd_scf_iters": 3,
+          "pxd_scf_residual": 2.7634621346805943e-07,
+          "barrier_TOTEN_meV": 211.80145999999843,
+          "barrier_sigma0_meV": 211.4160500000004
+        },
+        "R_TransJEPA_saddle": {
+          "version": "vasp.6.3.2 27Jun22 (build Jan 07 2024 21:48:13) complex",
+          "converged": true,
+          "grid": [
+            56,
+            56,
+            56
+          ],
+          "k_mesh": [
+            11,
+            11,
+            11
+          ],
+          "nkpts": 666,
+          "nbands": 12,
+          "nelect": 17.0,
+          "elapsed_s": 39.214,
+          "TOTEN_eV": -13.00988189,
+          "sigma0_eV": -13.01006584,
+          "forces_eV_A": [
+            [
+              -0.036582,
+              -0.035573,
+              0.336015
+            ],
+            [
+              -0.031026,
+              -0.040699,
+              -0.113252
+            ],
+            [
+              -0.006787,
+              0.069409,
+              0.230547
+            ],
+            [
+              -0.030288,
+              0.00312,
+              -0.481352
+            ],
+            [
+              0.070943,
+              -0.009117,
+              -0.184763
+            ],
+            [
+              0.037919,
+              0.057741,
+              0.048161
+            ],
+            [
+              -0.004179,
+              -0.044882,
+              0.164645
+            ]
+          ],
+          "force_norm_eV_A": 0.7050402965972937,
+          "fmax_eV_A": 0.48231405250935827,
+          "host": "node13",
+          "job_id": "327973",
+          "ranks": 8,
+          "inputs_sha256": {
+            "POSCAR": "bdc931fe644926b910c2f6c53c2774b0b66695c88d9e3b3b87e6b16d6e64cb75",
+            "POTCAR": "8320b6474590f32305aa11b45030973efc9aeb8d9b131dade711a76ea6d88cc2",
+            "INCAR": "f22ba0b00f28e1cd57e27acededc907d01eebe7a8147f097d58d1e7ac70ad29d"
+          },
+          "outputs_sha256": {
+            "OUTCAR": "7df00e75ca0774e897557a710875714136c750b0351373e80bf8164018c4779e",
+            "CHGCAR": "2fa7093c97e976ca1f1ccade51c28ba2be1c82996e1e81a3f9af83e0bb2466ce"
+          },
+          "incar": "SYSTEM = PxD-EPC High-Pressure Hydride Superconductor\nPREC = Accurate\nENCUT = 650.0\nEDIFF = 1E-7\nNELM = 120\nALGO = Normal\nISMEAR = 1\nSIGMA = 0.20\nKSPACING = 0.200\nKGAMMA = .TRUE.\nISPIN = 1\nNSW = 0\nIBRION = -1\nISIF = 2\nLREAL = .FALSE.\nADDGRID = .TRUE.\nLASPH = .TRUE.\nLCHARG = .TRUE.\nLWAVE = .FALSE.\nNEDOS = 2001\nNCORE = 4\nNGXF = 56\nNGYF = 56\nNGZF = 56\n",
+          "directory": "/path/to/hpc_home/running/PxD_TransJEPA_v020/work/H3S_175GPa/vasp/R_TransJEPA_saddle/d6576b3899d3cae8",
+          "poscar_to_input_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "max_header_fractional_difference": 4.958627537994878e-07,
+          "E_rho_pct": 1.1056676561351502,
+          "integrated_valence_vasp_e": 16.999999995476347,
+          "integrated_valence_pred_e": 16.989520512418984,
+          "integrated_sad_e": 17.000000000410225,
+          "delta_error_l1_e": 0.1983023306442407,
+          "delta_vasp_l1_e": 0.5330075970234887,
+          "delta_total_vasp_l1_e": 1.6808478675798149,
+          "E_delta_Ne_pct": 1.166484297907298,
+          "E_delta_rel_pct": 37.20440979671475,
+          "E_delta_rel_total_valence_pct": 11.797756029507193,
+          "pxd_scf_iters": 3,
+          "pxd_scf_residual": 2.849893405709736e-07,
+          "barrier_TOTEN_meV": 158.97291999999828,
+          "barrier_sigma0_meV": 158.6422900000013
+        },
+        "R_CINEB_saddle": {
+          "version": "vasp.6.3.2 27Jun22 (build Jan 07 2024 21:48:13) complex",
+          "converged": true,
+          "grid": [
+            56,
+            56,
+            56
+          ],
+          "k_mesh": [
+            11,
+            11,
+            11
+          ],
+          "nkpts": 666,
+          "nbands": 12,
+          "nelect": 17.0,
+          "elapsed_s": 28.379,
+          "TOTEN_eV": -13.0391958,
+          "sigma0_eV": -13.03943321,
+          "forces_eV_A": [
+            [
+              0.000858,
+              -2.5e-05,
+              0.068705
+            ],
+            [
+              -0.001519,
+              0.0003,
+              -0.06926
+            ],
+            [
+              -0.000373,
+              -7.1e-05,
+              0.071171
+            ],
+            [
+              0.003071,
+              -0.00012,
+              0.076652
+            ],
+            [
+              -0.000227,
+              -0.000213,
+              -0.071683
+            ],
+            [
+              -0.001704,
+              -0.000334,
+              0.000495
+            ],
+            [
+              -0.000106,
+              0.000463,
+              -0.076079
+            ]
+          ],
+          "force_norm_eV_A": 0.17720309862132771,
+          "fmax_eV_A": 0.07671358774689135,
+          "host": "node24",
+          "job_id": "327963",
+          "ranks": 8,
+          "inputs_sha256": {
+            "POSCAR": "db7b357f44c532fff31078d530d11bbe22a974358f39fa0aef75b6246ce131d3",
+            "POTCAR": "8320b6474590f32305aa11b45030973efc9aeb8d9b131dade711a76ea6d88cc2",
+            "INCAR": "f22ba0b00f28e1cd57e27acededc907d01eebe7a8147f097d58d1e7ac70ad29d"
+          },
+          "outputs_sha256": {
+            "OUTCAR": "2bec4087e9bc33ba255e4b377f29d65ffd23a88691cb45f4bcbf7f059fc4a6df",
+            "CHGCAR": "83c860f8b4c56ac37eda76f693ea9a213d71dffa8c14a34a27ae1e5e69c6cdfe"
+          },
+          "incar": "SYSTEM = PxD-EPC High-Pressure Hydride Superconductor\nPREC = Accurate\nENCUT = 650.0\nEDIFF = 1E-7\nNELM = 120\nALGO = Normal\nISMEAR = 1\nSIGMA = 0.20\nKSPACING = 0.200\nKGAMMA = .TRUE.\nISPIN = 1\nNSW = 0\nIBRION = -1\nISIF = 2\nLREAL = .FALSE.\nADDGRID = .TRUE.\nLASPH = .TRUE.\nLCHARG = .TRUE.\nLWAVE = .FALSE.\nNEDOS = 2001\nNCORE = 4\nNGXF = 56\nNGYF = 56\nNGZF = 56\n",
+          "directory": "/path/to/hpc_home/running/PxD_TransJEPA_v020/work/H3S_175GPa/vasp/R_CINEB_saddle/6db0289d644e8f58",
+          "poscar_to_input_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "max_header_fractional_difference": 4.991269216001251e-07,
+          "E_rho_pct": 1.059132959595242,
+          "integrated_valence_vasp_e": 16.99999999795833,
+          "integrated_valence_pred_e": 16.99022526035349,
+          "integrated_sad_e": 16.999999998872347,
+          "delta_error_l1_e": 0.2068925345761552,
+          "delta_vasp_l1_e": 0.6080939686069673,
+          "delta_total_vasp_l1_e": 2.0183878514526548,
+          "E_delta_Ne_pct": 1.2170149092715012,
+          "E_delta_rel_pct": 34.02311900085252,
+          "E_delta_rel_total_valence_pct": 10.250385446347812,
+          "pxd_scf_iters": 3,
+          "pxd_scf_residual": 2.5884486376526183e-07,
+          "barrier_TOTEN_meV": 129.65900999999923,
+          "barrier_sigma0_meV": 129.2749200000003
+        }
+      }
+    },
+    "CaH6_185GPa": {
+      "reference": "/path/to/hpc_home/running/PxD_EPC/hydride_vasp_v1/groups/CaH6_185GPa/ref",
+      "paw": [
+        "Ca_sv",
+        "H_h"
+      ],
+      "kpoints_source": "INCAR KSPACING/KGAMMA",
+      "frames_sha256": "cb460fcc5322971c55b0589b8b890561a31acf0e1b4518cbcbe709b5fbd6e2a7",
+      "geometry": {
+        "numbers": [
+          20,
+          20,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "cell": [
+          [
+            3.52,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            3.52,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            3.52
+          ]
+        ],
+        "frames": {
+          "R_A": [
+            [
+              -0.024117079805706723,
+              0.0008487258421092514,
+              -0.0010076554195063852
+            ],
+            [
+              1.7861320095958577,
+              1.7606771007651345,
+              1.7590171293809485
+            ],
+            [
+              2.6882075563104997,
+              0.0003982368253828305,
+              1.758989836654866
+            ],
+            [
+              2.3143716276309494,
+              1.7608100572701637,
+              -0.0009864641576600806
+            ],
+            [
+              0.9065792166671968,
+              0.0009136860653781272,
+              1.7590133957606777
+            ],
+            [
+              0.03746631817478677,
+              0.9029834333763402,
+              1.7586083436396873
+            ],
+            [
+              1.781671506576842,
+              2.6467755012724323,
+              -0.002006836630391418
+            ],
+            [
+              0.037019862259905056,
+              2.618450163564053,
+              1.759335396203969
+            ],
+            [
+              1.7816549548152383,
+              0.8747793190149002,
+              6.071325854948396e-05
+            ],
+            [
+              1.7097295187133321,
+              0.0019986337082738078,
+              0.894726636499635
+            ],
+            [
+              0.11295045492879238,
+              1.761136298613734,
+              2.6874590580552153
+            ],
+            [
+              1.7096902274463932,
+              -0.0007269369329312445,
+              2.6232485467153204
+            ],
+            [
+              0.1129653001719116,
+              1.7606615972276172,
+              0.8305247439566557
+            ]
+          ],
+          "R_linear_mid": [
+            [
+              -0.006781878919535047,
+              -0.016495131492766373,
+              -0.0010031340923324745
+            ],
+            [
+              1.7783114144460173,
+              1.7685048335139066,
+              1.7590119059053473
+            ],
+            [
+              2.6582207867996246,
+              0.013874428413095387,
+              1.758778835402469
+            ],
+            [
+              2.4854526636978065,
+              1.7663901202584118,
+              -0.0004622919278200959
+            ],
+            [
+              0.9096677287778745,
+              0.014238233742782457,
+              1.7592187765098566
+            ],
+            [
+              0.02403438970046339,
+              0.899877544692738,
+              1.7588021828186249
+            ],
+            [
+              1.7761288195585092,
+              2.4756753170675427,
+              -0.001500945839943814
+            ],
+            [
+              0.023689323615964996,
+              2.6484232068696296,
+              1.759167328147122
+            ],
+            [
+              1.3330839434293307,
+              1.3233589234024616,
+              -0.000994781078507221
+            ],
+            [
+              1.7402832944142088,
+              0.05255845393768093,
+              0.8626469498340228
+            ],
+            [
+              0.062388488107391615,
+              1.730593570738927,
+              2.6553546056931396
+            ],
+            [
+              1.7399958097143424,
+              0.05119632641809608,
+              2.655348384620405
+            ],
+            [
+              0.06106132693123835,
+              1.730354222759474,
+              0.8626422431429
+            ]
+          ],
+          "R_CINEB_saddle": [
+            [
+              -0.013253747734523404,
+              -0.023011448375282916,
+              -0.000996418120391816
+            ],
+            [
+              1.7840515446056668,
+              1.7742878610639614,
+              1.7590041305206057
+            ],
+            [
+              2.6158012833891324,
+              0.03252963537746024,
+              1.7574790296971998
+            ],
+            [
+              2.841861500319708,
+              1.7164622737916402,
+              -0.00032434438948654665
+            ],
+            [
+              0.8522100591636245,
+              0.03776468645275916,
+              1.760111539713227
+            ],
+            [
+              0.04752894748418726,
+              0.8424485248489657,
+              1.7578960633813703
+            ],
+            [
+              1.7262180560714893,
+              2.8320911107146176,
+              -0.0016661493321386202
+            ],
+            [
+              0.042294629688537505,
+              2.6060410164087733,
+              1.7605277292352743
+            ],
+            [
+              1.307711287451788,
+              1.2979278739150704,
+              -0.0009955089898971087
+            ],
+            [
+              1.736965553333504,
+              -0.04185289696218275,
+              0.8684802587517251
+            ],
+            [
+              -0.03208658206864614,
+              1.7272080169287953,
+              2.6495262812172893
+            ],
+            [
+              1.7339628653322812,
+              -0.039131190629024856,
+              2.6465793552503087
+            ],
+            [
+              -0.029367154557076836,
+              1.7242068231150778,
+              0.8714291549562774
+            ]
+          ],
+          "R_TransJEPA_saddle": [
+            [
+              -0.0194805527212364,
+              -0.025457652928461614,
+              -0.0009799372602739308
+            ],
+            [
+              1.7909847514597432,
+              1.7782827311287026,
+              1.759011912395943
+            ],
+            [
+              2.6507401483026998,
+              0.013084042174587664,
+              1.758166956951607
+            ],
+            [
+              2.5493814961878316,
+              1.776510208202372,
+              -0.00016382976551735138
+            ],
+            [
+              0.9119837896791952,
+              0.013591769439945636,
+              1.7588952065014727
+            ],
+            [
+              0.0277966314820307,
+              0.897417693687449,
+              1.7590352774166949
+            ],
+            [
+              1.790033222910549,
+              2.5381977253685095,
+              -0.002119670385729608
+            ],
+            [
+              0.026832738694335768,
+              2.6394338303337195,
+              1.7596247673535235
+            ],
+            [
+              1.280120016810085,
+              1.2698346071968178,
+              -0.0010723564738892887
+            ],
+            [
+              1.7373406903711812,
+              0.04176008637047809,
+              0.8569527149701006
+            ],
+            [
+              0.05286574157753164,
+              1.722537367893229,
+              2.6597104549908526
+            ],
+            [
+              1.7362267987696187,
+              0.04051895747877162,
+              2.6614778519177325
+            ],
+            [
+              0.05169268864073927,
+              1.7212347679863076,
+              0.8575713515782244
+            ]
+          ]
+        }
+      },
+      "frames": {
+        "R_A": {
+          "version": "vasp.6.3.2 27Jun22 (build Jan 07 2024 21:48:13) complex",
+          "converged": true,
+          "grid": [
+            60,
+            60,
+            60
+          ],
+          "k_mesh": [
+            9,
+            9,
+            9
+          ],
+          "nkpts": 365,
+          "nbands": 22,
+          "nelect": 31.0,
+          "elapsed_s": 50.325,
+          "TOTEN_eV": -27.84477685,
+          "sigma0_eV": -27.84407701,
+          "forces_eV_A": [
+            [
+              0.062831,
+              -0.000272,
+              -1.7e-05
+            ],
+            [
+              0.032259,
+              7.8e-05,
+              -0.000115
+            ],
+            [
+              0.000141,
+              0.0001,
+              -6.9e-05
+            ],
+            [
+              0.040361,
+              0.000111,
+              1.6e-05
+            ],
+            [
+              0.013896,
+              3.9e-05,
+              -2.8e-05
+            ],
+            [
+              0.02026,
+              0.01292,
+              0.001357
+            ],
+            [
+              -0.038438,
+              -0.002683,
+              0.001241
+            ],
+            [
+              0.020522,
+              -0.01286,
+              -0.001228
+            ],
+            [
+              -0.038435,
+              0.002474,
+              -0.001331
+            ],
+            [
+              -0.002174,
+              -0.004201,
+              -0.060886
+            ],
+            [
+              -0.054582,
+              -0.001236,
+              -0.095401
+            ],
+            [
+              -0.002064,
+              0.004694,
+              0.060954
+            ],
+            [
+              -0.054576,
+              0.000838,
+              0.095507
+            ]
+          ],
+          "force_norm_eV_A": 0.20640574383722948,
+          "fmax_eV_A": 0.11000376843090422,
+          "host": "node24",
+          "job_id": "327958",
+          "ranks": 8,
+          "inputs_sha256": {
+            "POSCAR": "1b463e1fa2efc3f0d92db36d35a4bd76a4b8d0c4ea65630d93f5b83464d79df6",
+            "POTCAR": "40dada6de9552eaf961d59dede7806b1a00d48a5f25df7cefea057e10cd9806b",
+            "INCAR": "b2916141318ae9651f6b5b33dfbfbd7a93839207dfee8b7e49fe3eae28bfae18"
+          },
+          "outputs_sha256": {
+            "OUTCAR": "c9062180397edee3185aac123bd7d12dbac84d0cb317fa0fbbf11ce272eea934",
+            "CHGCAR": "9e5914a6824de14e8506a4fc6bdd2588401488ab333144276595e130624f6972"
+          },
+          "incar": "SYSTEM = PxD-EPC High-Pressure Hydride Superconductor\nPREC = Accurate\nENCUT = 650.0\nEDIFF = 1E-7\nNELM = 120\nALGO = Normal\nISMEAR = 1\nSIGMA = 0.20\nKSPACING = 0.200\nKGAMMA = .TRUE.\nISPIN = 1\nNSW = 0\nIBRION = -1\nISIF = 2\nLREAL = .FALSE.\nADDGRID = .TRUE.\nLASPH = .TRUE.\nLCHARG = .TRUE.\nLWAVE = .FALSE.\nNEDOS = 2001\nNCORE = 4\n",
+          "directory": "/path/to/hpc_home/running/PxD_TransJEPA_v020/work/CaH6_185GPa/vasp/R_A/12e9df0213a3f982",
+          "poscar_to_input_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "max_header_fractional_difference": 4.838258719219724e-07,
+          "E_rho_pct": 0.7502873157932387,
+          "integrated_valence_vasp_e": 31.000000013945492,
+          "integrated_valence_pred_e": 30.968356801630886,
+          "integrated_sad_e": 30.99999999931968,
+          "pxd_scf_iters": 3,
+          "pxd_scf_residual": 4.4610823124457966e-07,
+          "barrier_TOTEN_meV": 0.0,
+          "barrier_sigma0_meV": 0.0
+        },
+        "R_linear_mid": {
+          "version": "vasp.6.3.2 27Jun22 (build Jan 07 2024 21:48:13) complex",
+          "converged": true,
+          "grid": [
+            60,
+            60,
+            60
+          ],
+          "k_mesh": [
+            9,
+            9,
+            9
+          ],
+          "nkpts": 365,
+          "nbands": 22,
+          "nelect": 31.0,
+          "elapsed_s": 44.672,
+          "TOTEN_eV": -27.3703157,
+          "sigma0_eV": -27.37121054,
+          "forces_eV_A": [
+            [
+              -0.209927,
+              -0.209725,
+              -6.5e-05
+            ],
+            [
+              0.315866,
+              0.315827,
+              -4.8e-05
+            ],
+            [
+              -0.166745,
+              0.040573,
+              0.000188
+            ],
+            [
+              1.234337,
+              0.392273,
+              -0.002992
+            ],
+            [
+              0.092534,
+              0.024054,
+              -0.000874
+            ],
+            [
+              0.024051,
+              0.092477,
+              0.000865
+            ],
+            [
+              0.392188,
+              1.234384,
+              0.002844
+            ],
+            [
+              0.040477,
+              -0.166847,
+              -8e-05
+            ],
+            [
+              -1.116294,
+              -1.116356,
+              0.000118
+            ],
+            [
+              -0.084638,
+              -0.220961,
+              -0.157506
+            ],
+            [
+              -0.221071,
+              -0.084844,
+              0.157484
+            ],
+            [
+              -0.084097,
+              -0.216476,
+              0.157485
+            ],
+            [
+              -0.21668,
+              -0.084379,
+              -0.157421
+            ]
+          ],
+          "force_norm_eV_A": 2.555657927976082,
+          "fmax_eV_A": 1.5787219600347617,
+          "host": "node24",
+          "job_id": "327958",
+          "ranks": 8,
+          "inputs_sha256": {
+            "POSCAR": "6cae2eec1d908349f2112ee913452144084af09bf8ac40d6c60ebb139cb78ab1",
+            "POTCAR": "40dada6de9552eaf961d59dede7806b1a00d48a5f25df7cefea057e10cd9806b",
+            "INCAR": "f0c08b982ffd59a7232824f6dbdbc8e89fca960b7ff3bef1d424e20b19f24f21"
+          },
+          "outputs_sha256": {
+            "OUTCAR": "c68b428866bc71bc087dbff7c7d3fcd6a14db285fa3c47b714f3028d1a1cd836",
+            "CHGCAR": "7f78b5ba4d813cb94530df5bc4316ce6dea452de318d9c0397d466a3d5c30e60"
+          },
+          "incar": "SYSTEM = PxD-EPC High-Pressure Hydride Superconductor\nPREC = Accurate\nENCUT = 650.0\nEDIFF = 1E-7\nNELM = 120\nALGO = Normal\nISMEAR = 1\nSIGMA = 0.20\nKSPACING = 0.200\nKGAMMA = .TRUE.\nISPIN = 1\nNSW = 0\nIBRION = -1\nISIF = 2\nLREAL = .FALSE.\nADDGRID = .TRUE.\nLASPH = .TRUE.\nLCHARG = .TRUE.\nLWAVE = .FALSE.\nNEDOS = 2001\nNCORE = 4\nNGXF = 60\nNGYF = 60\nNGZF = 60\n",
+          "directory": "/path/to/hpc_home/running/PxD_TransJEPA_v020/work/CaH6_185GPa/vasp/R_linear_mid/adeed0ae656639a7",
+          "poscar_to_input_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "max_header_fractional_difference": 4.932676685998061e-07,
+          "E_rho_pct": 0.7610607840765863,
+          "integrated_valence_vasp_e": 31.000000029985447,
+          "integrated_valence_pred_e": 30.968146400786843,
+          "integrated_sad_e": 31.000000003408648,
+          "delta_error_l1_e": 0.24018805089453327,
+          "delta_vasp_l1_e": 0.8504927248566618,
+          "delta_total_vasp_l1_e": 2.5581115558964806,
+          "E_delta_Ne_pct": 0.7748001641759138,
+          "E_delta_rel_pct": 28.241047086559554,
+          "E_delta_rel_total_valence_pct": 9.389271954966024,
+          "pxd_scf_iters": 3,
+          "pxd_scf_residual": 5.438977268568124e-07,
+          "barrier_TOTEN_meV": 474.46114999999975,
+          "barrier_sigma0_meV": 472.8664699999996
+        },
+        "R_TransJEPA_saddle": {
+          "version": "vasp.6.3.2 27Jun22 (build Jan 07 2024 21:48:13) complex",
+          "converged": true,
+          "grid": [
+            60,
+            60,
+            60
+          ],
+          "k_mesh": [
+            9,
+            9,
+            9
+          ],
+          "nkpts": 365,
+          "nbands": 22,
+          "nelect": 31.0,
+          "elapsed_s": 56.18,
+          "TOTEN_eV": -27.59376797,
+          "sigma0_eV": -27.59402809,
+          "forces_eV_A": [
+            [
+              0.033955,
+              -0.158624,
+              -0.002674
+            ],
+            [
+              -0.149694,
+              -0.112289,
+              -0.003212
+            ],
+            [
+              -0.124344,
+              0.113956,
+              0.002167
+            ],
+            [
+              0.644259,
+              0.339946,
+              -0.004339
+            ],
+            [
+              0.045952,
+              0.056031,
+              0.001434
+            ],
+            [
+              0.049947,
+              0.073625,
+              -0.001219
+            ],
+            [
+              0.302291,
+              0.640571,
+              0.006402
+            ],
+            [
+              0.110973,
+              -0.12505,
+              -0.000721
+            ],
+            [
+              -0.407591,
+              -0.402632,
+              0.000687
+            ],
+            [
+              -0.159156,
+              -0.114073,
+              -0.075859
+            ],
+            [
+              -0.097361,
+              -0.102974,
+              0.086609
+            ],
+            [
+              -0.15491,
+              -0.111396,
+              0.077892
+            ],
+            [
+              -0.094322,
+              -0.09709,
+              -0.087167
+            ]
+          ],
+          "force_norm_eV_A": 1.2773596712046296,
+          "fmax_eV_A": 0.7284584881226932,
+          "host": "node13",
+          "job_id": "327973",
+          "ranks": 8,
+          "inputs_sha256": {
+            "POSCAR": "4194023413ff84f206c84985260473d0b46b3beb11e2494f0005686b96c0d61d",
+            "POTCAR": "40dada6de9552eaf961d59dede7806b1a00d48a5f25df7cefea057e10cd9806b",
+            "INCAR": "f0c08b982ffd59a7232824f6dbdbc8e89fca960b7ff3bef1d424e20b19f24f21"
+          },
+          "outputs_sha256": {
+            "OUTCAR": "4eb504195abaf34f7534ad582e8266f2ff7e23ab934c6f78e37ca8758b910b6a",
+            "CHGCAR": "4b5ab2f9659ea703feda7f0e6c8257555680f972d17c68dbb725f74a44b9e418"
+          },
+          "incar": "SYSTEM = PxD-EPC High-Pressure Hydride Superconductor\nPREC = Accurate\nENCUT = 650.0\nEDIFF = 1E-7\nNELM = 120\nALGO = Normal\nISMEAR = 1\nSIGMA = 0.20\nKSPACING = 0.200\nKGAMMA = .TRUE.\nISPIN = 1\nNSW = 0\nIBRION = -1\nISIF = 2\nLREAL = .FALSE.\nADDGRID = .TRUE.\nLASPH = .TRUE.\nLCHARG = .TRUE.\nLWAVE = .FALSE.\nNEDOS = 2001\nNCORE = 4\nNGXF = 60\nNGYF = 60\nNGZF = 60\n",
+          "directory": "/path/to/hpc_home/running/PxD_TransJEPA_v020/work/CaH6_185GPa/vasp/R_TransJEPA_saddle/be25fac9aeedae92",
+          "poscar_to_input_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "max_header_fractional_difference": 4.862101542491004e-07,
+          "E_rho_pct": 0.6674675907121486,
+          "integrated_valence_vasp_e": 31.00000002311634,
+          "integrated_valence_pred_e": 30.968231027961952,
+          "integrated_sad_e": 30.999999999957545,
+          "delta_error_l1_e": 0.2235269692840988,
+          "delta_vasp_l1_e": 0.8934140099474482,
+          "delta_total_vasp_l1_e": 2.721452179617509,
+          "E_delta_Ne_pct": 0.7210547396261252,
+          "E_delta_rel_pct": 25.019416171596294,
+          "E_delta_rel_total_valence_pct": 8.213518170858132,
+          "pxd_scf_iters": 3,
+          "pxd_scf_residual": 4.551135646124749e-07,
+          "barrier_TOTEN_meV": 251.00888000000054,
+          "barrier_sigma0_meV": 250.04892000000112
+        },
+        "R_CINEB_saddle": {
+          "version": "vasp.6.3.2 27Jun22 (build Jan 07 2024 21:48:13) complex",
+          "converged": true,
+          "grid": [
+            60,
+            60,
+            60
+          ],
+          "k_mesh": [
+            9,
+            9,
+            9
+          ],
+          "nkpts": 205,
+          "nbands": 22,
+          "nelect": 31.0,
+          "elapsed_s": 28.775,
+          "TOTEN_eV": -27.73995615,
+          "sigma0_eV": -27.73878477,
+          "forces_eV_A": [
+            [
+              -0.003308,
+              -0.003308,
+              0.0
+            ],
+            [
+              -0.034678,
+              -0.034678,
+              0.0
+            ],
+            [
+              -0.040079,
+              -0.013004,
+              0.001511
+            ],
+            [
+              -0.153421,
+              0.060027,
+              -0.006865
+            ],
+            [
+              0.050568,
+              -0.003562,
+              0.001612
+            ],
+            [
+              -0.003562,
+              0.050568,
+              -0.001612
+            ],
+            [
+              0.060027,
+              -0.153421,
+              0.006865
+            ],
+            [
+              -0.013004,
+              -0.040079,
+              -0.001511
+            ],
+            [
+              -0.025629,
+              -0.025629,
+              0.0
+            ],
+            [
+              -0.00416,
+              0.086955,
+              -0.031933
+            ],
+            [
+              0.086955,
+              -0.00416,
+              0.031933
+            ],
+            [
+              0.000543,
+              0.079748,
+              0.039818
+            ],
+            [
+              0.079748,
+              0.000543,
+              -0.039818
+            ]
+          ],
+          "force_norm_eV_A": 0.31607768780791845,
+          "fmax_eV_A": 0.16488896929449223,
+          "host": "node24",
+          "job_id": "327958",
+          "ranks": 8,
+          "inputs_sha256": {
+            "POSCAR": "816fb29a556cc404221c2201a5e5126f58c2fb87448f8b542a9c82cc1df18389",
+            "POTCAR": "40dada6de9552eaf961d59dede7806b1a00d48a5f25df7cefea057e10cd9806b",
+            "INCAR": "f0c08b982ffd59a7232824f6dbdbc8e89fca960b7ff3bef1d424e20b19f24f21"
+          },
+          "outputs_sha256": {
+            "OUTCAR": "a5fef80bca458968431947b29d269da34408538c959c784d4ab060a34a9dec15",
+            "CHGCAR": "9b2efeea3e3fa8816edac39a5f926e71e5d70a4b640a59656a9f96a2560653e8"
+          },
+          "incar": "SYSTEM = PxD-EPC High-Pressure Hydride Superconductor\nPREC = Accurate\nENCUT = 650.0\nEDIFF = 1E-7\nNELM = 120\nALGO = Normal\nISMEAR = 1\nSIGMA = 0.20\nKSPACING = 0.200\nKGAMMA = .TRUE.\nISPIN = 1\nNSW = 0\nIBRION = -1\nISIF = 2\nLREAL = .FALSE.\nADDGRID = .TRUE.\nLASPH = .TRUE.\nLCHARG = .TRUE.\nLWAVE = .FALSE.\nNEDOS = 2001\nNCORE = 4\nNGXF = 60\nNGYF = 60\nNGZF = 60\n",
+          "directory": "/path/to/hpc_home/running/PxD_TransJEPA_v020/work/CaH6_185GPa/vasp/R_CINEB_saddle/e1751c2ee30416f9",
+          "poscar_to_input_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "max_header_fractional_difference": 4.937304984853341e-07,
+          "E_rho_pct": 0.73916697838875,
+          "integrated_valence_vasp_e": 31.000000027506186,
+          "integrated_valence_pred_e": 30.967564812997164,
+          "integrated_sad_e": 31.000000002533085,
+          "delta_error_l1_e": 0.2659945739390845,
+          "delta_vasp_l1_e": 1.4522883207162265,
+          "delta_total_vasp_l1_e": 3.9278584985768235,
+          "E_delta_Ne_pct": 0.8580470127067241,
+          "E_delta_rel_pct": 18.315548651379615,
+          "E_delta_rel_total_valence_pct": 6.7719999087406535,
+          "pxd_scf_iters": 3,
+          "pxd_scf_residual": 4.881363793174387e-07,
+          "barrier_TOTEN_meV": 104.82069999999766,
+          "barrier_sigma0_meV": 105.2922400000007
+        }
+      }
+    },
+    "LaH10_195GPa": {
+      "reference": "/path/to/hpc_home/running/PxD_EPC/hydride_vasp_v1/groups/LaH10_195GPa/ref",
+      "paw": [
+        "La",
+        "H_h"
+      ],
+      "kpoints_source": "INCAR KSPACING/KGAMMA",
+      "frames_sha256": "a08bdae44ba12b4788f9b96508b12f7dc59881b93ba9d011a39b2eec298fcf17",
+      "geometry": {
+        "numbers": [
+          57,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "cell": [
+          [
+            0.0,
+            2.54,
+            2.54
+          ],
+          [
+            2.54,
+            0.0,
+            2.54
+          ],
+          [
+            2.54,
+            2.54,
+            0.0
+          ]
+        ],
+        "frames": {
+          "R_A": [
+            [
+              0.00037244008001614446,
+              0.0005853890561136571,
+              0.01190090734332438
+            ],
+            [
+              3.8103312848144673,
+              3.8105649270003683,
+              3.6749639552074234
+            ],
+            [
+              1.8195620638078958,
+              1.82150668576352,
+              1.7992068842124729
+            ],
+            [
+              1.9159116512046148,
+              1.9144759476692226,
+              3.2342724557699514
+            ],
+            [
+              1.9951636350631339,
+              3.0816313956897448,
+              2.0958498441611595
+            ],
+            [
+              1.903521964572248,
+              3.1776602513795926,
+              3.089892280980354
+            ],
+            [
+              3.0856341351843293,
+              1.9995029540127491,
+              2.0958123729763316
+            ],
+            [
+              3.177213677699483,
+              1.9035233409949932,
+              3.089907574500638
+            ],
+            [
+              3.261086291518929,
+              3.2595620943857524,
+              1.7993273159014473
+            ],
+            [
+              3.1648147742848733,
+              3.1666115442329503,
+              3.2342301155904307
+            ]
+          ],
+          "R_linear_mid": [
+            [
+              0.002873341237828661,
+              0.0030736865223217683,
+              0.014042468415218314
+            ],
+            [
+              3.9121199943146165,
+              3.810401308947095,
+              3.7427051311468014
+            ],
+            [
+              1.4829010841443102,
+              1.555390402809767,
+              1.5494475534899386
+            ],
+            [
+              1.8851416849369822,
+              1.9190877784442153,
+              3.18250669111851
+            ],
+            [
+              1.925036412053788,
+              3.1047950152757897,
+              2.0169403403223445
+            ],
+            [
+              1.9721042090642213,
+              3.1417381922089946,
+              3.099749004376254
+            ],
+            [
+              3.0027084890741667,
+              1.972489339032169,
+              2.0259221360508786
+            ],
+            [
+              3.2198041597788207,
+              1.9234646464889886,
+              3.131579592799869
+            ],
+            [
+              3.261001001457394,
+              3.2120670360184684,
+              1.8761002882003717
+            ],
+            [
+              3.127790646947211,
+              3.1527104526142704,
+              3.193398423675074
+            ]
+          ],
+          "R_CINEB_saddle": [
+            [
+              0.002969438934588557,
+              0.003194603463750674,
+              0.01597181496479331
+            ],
+            [
+              3.893060434368735,
+              3.8667946813076175,
+              3.6778802567505116
+            ],
+            [
+              1.4096660099262548,
+              1.4311938095393952,
+              1.451941789055642
+            ],
+            [
+              1.906035558323484,
+              1.9290849690811454,
+              3.1823567654924956
+            ],
+            [
+              1.9448886603149786,
+              3.093201428421426,
+              2.014182243849843
+            ],
+            [
+              1.9789652651227074,
+              3.1386879141468933,
+              3.0382272988796544
+            ],
+            [
+              3.0650655022071542,
+              1.9805485819536357,
+              2.0356725304581156
+            ],
+            [
+              3.1808893623854098,
+              1.9430322312454953,
+              3.0535259109389767
+            ],
+            [
+              3.2393367595544564,
+              3.217316310386069,
+              1.886543506055282
+            ],
+            [
+              3.1574575742763153,
+              3.1756215229603204,
+              3.212149029082857
+            ]
+          ],
+          "R_TransJEPA_saddle": [
+            [
+              0.003279371138976515,
+              0.0036829249569728063,
+              0.01504538239939639
+            ],
+            [
+              3.9530706405158504,
+              3.8204755795290275,
+              3.761471272763149
+            ],
+            [
+              1.381722807836102,
+              1.4601459515383048,
+              1.457917214688198
+            ],
+            [
+              1.8821307420249447,
+              1.928150774269323,
+              3.160894395169155
+            ],
+            [
+              1.9088046550269588,
+              3.1171867859651847,
+              1.987972260769741
+            ],
+            [
+              2.0083076953406795,
+              3.1244773876955314,
+              3.0908136380280418
+            ],
+            [
+              2.985479593228863,
+              1.9767115128328605,
+              2.006015540417568
+            ],
+            [
+              3.2330701350684627,
+              1.9377402079393669,
+              3.132372142132656
+            ],
+            [
+              3.2582633494849667,
+              3.1899709713747306,
+              1.9065220368470115
+            ],
+            [
+              3.121805906247662,
+              3.153330088882665,
+              3.1761660588349265
+            ]
+          ]
+        }
+      },
+      "frames": {
+        "R_A": {
+          "version": "vasp.6.3.2 27Jun22 (build Jan 07 2024 21:48:13) complex",
+          "converged": true,
+          "grid": [
+            60,
+            60,
+            60
+          ],
+          "k_mesh": [
+            11,
+            11,
+            11
+          ],
+          "nkpts": 666,
+          "nbands": 16,
+          "nelect": 20.0,
+          "elapsed_s": 65.015,
+          "TOTEN_eV": -25.55272509,
+          "sigma0_eV": -25.55232221,
+          "forces_eV_A": [
+            [
+              3.1e-05,
+              -0.000218,
+              -0.083119
+            ],
+            [
+              5.5e-05,
+              5.2e-05,
+              -0.021804
+            ],
+            [
+              -0.013726,
+              -0.01694,
+              -0.042417
+            ],
+            [
+              -0.007021,
+              -0.002524,
+              0.079577
+            ],
+            [
+              0.017627,
+              -0.005343,
+              0.114581
+            ],
+            [
+              0.006484,
+              -0.003941,
+              -0.099111
+            ],
+            [
+              -0.017808,
+              0.005164,
+              0.114635
+            ],
+            [
+              -0.006779,
+              0.003882,
+              -0.099257
+            ],
+            [
+              0.013807,
+              0.017151,
+              -0.04292
+            ],
+            [
+              0.007331,
+              0.002716,
+              0.079833
+            ]
+          ],
+          "force_norm_eV_A": 0.2674974655094885,
+          "fmax_eV_A": 0.11612482501601455,
+          "host": "node24",
+          "job_id": "327958",
+          "ranks": 8,
+          "inputs_sha256": {
+            "POSCAR": "c24bf2d5561cd1c7380f4dc044e46918d03f6dc5c3d77ca8de2822b1a363c178",
+            "POTCAR": "c3df54e28ba7340c08f96a110459274775c9776f84aeca442e8bc29fa17bed31",
+            "INCAR": "b2916141318ae9651f6b5b33dfbfbd7a93839207dfee8b7e49fe3eae28bfae18"
+          },
+          "outputs_sha256": {
+            "OUTCAR": "cbbb20603a28d74123c0034477d86b256f0e43af5ff28c3c7e5dc732cb242b1f",
+            "CHGCAR": "b48d160c98b853aa7ffc2216b8fd79204f950199e929dfa5b4a6d0d7600c7f08"
+          },
+          "incar": "SYSTEM = PxD-EPC High-Pressure Hydride Superconductor\nPREC = Accurate\nENCUT = 650.0\nEDIFF = 1E-7\nNELM = 120\nALGO = Normal\nISMEAR = 1\nSIGMA = 0.20\nKSPACING = 0.200\nKGAMMA = .TRUE.\nISPIN = 1\nNSW = 0\nIBRION = -1\nISIF = 2\nLREAL = .FALSE.\nADDGRID = .TRUE.\nLASPH = .TRUE.\nLCHARG = .TRUE.\nLWAVE = .FALSE.\nNEDOS = 2001\nNCORE = 4\n",
+          "directory": "/path/to/hpc_home/running/PxD_TransJEPA_v020/work/LaH10_195GPa/vasp/R_A/a52511c0df9d7465",
+          "poscar_to_input_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "max_header_fractional_difference": 4.993889986537603e-07,
+          "E_rho_pct": 1.095700039780674,
+          "integrated_valence_vasp_e": 19.999999991202078,
+          "integrated_valence_pred_e": 19.986569408147712,
+          "integrated_sad_e": 19.99999999968288,
+          "pxd_scf_iters": 3,
+          "pxd_scf_residual": 7.946456435092841e-07,
+          "barrier_TOTEN_meV": 0.0,
+          "barrier_sigma0_meV": 0.0
+        },
+        "R_linear_mid": {
+          "version": "vasp.6.3.2 27Jun22 (build Jan 07 2024 21:48:13) complex",
+          "converged": true,
+          "grid": [
+            60,
+            60,
+            60
+          ],
+          "k_mesh": [
+            11,
+            11,
+            11
+          ],
+          "nkpts": 666,
+          "nbands": 16,
+          "nelect": 20.0,
+          "elapsed_s": 68.384,
+          "TOTEN_eV": -25.34517836,
+          "sigma0_eV": -25.34518673,
+          "forces_eV_A": [
+            [
+              -0.336774,
+              -0.133498,
+              0.166341
+            ],
+            [
+              -0.084048,
+              -0.010012,
+              -0.094066
+            ],
+            [
+              0.299533,
+              -0.037643,
+              0.02047
+            ],
+            [
+              0.077081,
+              0.161053,
+              0.059975
+            ],
+            [
+              0.030306,
+              0.066472,
+              -0.006342
+            ],
+            [
+              0.162792,
+              -0.240075,
+              -0.227046
+            ],
+            [
+              0.118119,
+              0.246748,
+              0.137699
+            ],
+            [
+              -0.133348,
+              0.043186,
+              -0.204461
+            ],
+            [
+              -0.132472,
+              -0.181115,
+              0.090925
+            ],
+            [
+              -0.001189,
+              0.084884,
+              0.056504
+            ]
+          ],
+          "force_norm_eV_A": 0.8168747457848112,
+          "fmax_eV_A": 0.3986323762077034,
+          "host": "node24",
+          "job_id": "327958",
+          "ranks": 8,
+          "inputs_sha256": {
+            "POSCAR": "c0fe202587b701dfa612cf357ce2faac36a9a25a36683470d33e22954d7e5d43",
+            "POTCAR": "c3df54e28ba7340c08f96a110459274775c9776f84aeca442e8bc29fa17bed31",
+            "INCAR": "f0c08b982ffd59a7232824f6dbdbc8e89fca960b7ff3bef1d424e20b19f24f21"
+          },
+          "outputs_sha256": {
+            "OUTCAR": "48f19a8d0be01c3c2b0212d49dad5763c7b2a7395cce2e52ac036bf1d54287d9",
+            "CHGCAR": "9a571f4a2b7f1420163375be794855a9de49b9582e6486e3c2556da819dac751"
+          },
+          "incar": "SYSTEM = PxD-EPC High-Pressure Hydride Superconductor\nPREC = Accurate\nENCUT = 650.0\nEDIFF = 1E-7\nNELM = 120\nALGO = Normal\nISMEAR = 1\nSIGMA = 0.20\nKSPACING = 0.200\nKGAMMA = .TRUE.\nISPIN = 1\nNSW = 0\nIBRION = -1\nISIF = 2\nLREAL = .FALSE.\nADDGRID = .TRUE.\nLASPH = .TRUE.\nLCHARG = .TRUE.\nLWAVE = .FALSE.\nNEDOS = 2001\nNCORE = 4\nNGXF = 60\nNGYF = 60\nNGZF = 60\n",
+          "directory": "/path/to/hpc_home/running/PxD_TransJEPA_v020/work/LaH10_195GPa/vasp/R_linear_mid/3ec3ec4084e1cbf0",
+          "poscar_to_input_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "max_header_fractional_difference": 4.855385554169978e-07,
+          "E_rho_pct": 1.0554399512746802,
+          "integrated_valence_vasp_e": 19.9999999901892,
+          "integrated_valence_pred_e": 19.985775709851733,
+          "integrated_sad_e": 20.000000000912856,
+          "delta_error_l1_e": 0.1841667722637413,
+          "delta_vasp_l1_e": 0.7348291291293702,
+          "delta_total_vasp_l1_e": 1.8744676912076226,
+          "E_delta_Ne_pct": 0.9208338613187065,
+          "E_delta_rel_pct": 25.062530180579962,
+          "E_delta_rel_total_valence_pct": 9.825017157009102,
+          "pxd_scf_iters": 3,
+          "pxd_scf_residual": 7.488807796107722e-07,
+          "barrier_TOTEN_meV": 207.54673000000068,
+          "barrier_sigma0_meV": 207.13547999999804
+        },
+        "R_TransJEPA_saddle": {
+          "version": "vasp.6.3.2 27Jun22 (build Jan 07 2024 21:48:13) complex",
+          "converged": true,
+          "grid": [
+            60,
+            60,
+            60
+          ],
+          "k_mesh": [
+            11,
+            11,
+            11
+          ],
+          "nkpts": 666,
+          "nbands": 16,
+          "nelect": 20.0,
+          "elapsed_s": 78.775,
+          "TOTEN_eV": -25.3541881,
+          "sigma0_eV": -25.35419338,
+          "forces_eV_A": [
+            [
+              -0.018678,
+              0.11187,
+              0.166693
+            ],
+            [
+              -0.038049,
+              -0.032643,
+              -0.079352
+            ],
+            [
+              -0.035734,
+              -0.157005,
+              -0.122422
+            ],
+            [
+              0.002283,
+              0.068805,
+              0.046992
+            ],
+            [
+              -0.085546,
+              0.068922,
+              -0.074879
+            ],
+            [
+              0.102633,
+              -0.120262,
+              -0.081766
+            ],
+            [
+              0.13032,
+              0.078013,
+              0.02284
+            ],
+            [
+              -0.028374,
+              -0.05399,
+              -0.027907
+            ],
+            [
+              -0.018509,
+              -0.061716,
+              0.049356
+            ],
+            [
+              -0.010345,
+              0.098006,
+              0.100446
+            ]
+          ],
+          "force_norm_eV_A": 0.44850732190678894,
+          "fmax_eV_A": 0.20227366330049004,
+          "host": "node13",
+          "job_id": "327973",
+          "ranks": 8,
+          "inputs_sha256": {
+            "POSCAR": "f33e0f145034e9d7f16effbfb64f162e9c8d7b3c2a3a821407b9d2d4c6442fd4",
+            "POTCAR": "c3df54e28ba7340c08f96a110459274775c9776f84aeca442e8bc29fa17bed31",
+            "INCAR": "f0c08b982ffd59a7232824f6dbdbc8e89fca960b7ff3bef1d424e20b19f24f21"
+          },
+          "outputs_sha256": {
+            "OUTCAR": "7bacaf668383281dc584e87fdd174a3dcaffbc1f5e4c7aa194902bb54881aeab",
+            "CHGCAR": "e8ba5978163a045b9393c2fe0549748cd6c784434539eb7daa29f18e3aeb3c11"
+          },
+          "incar": "SYSTEM = PxD-EPC High-Pressure Hydride Superconductor\nPREC = Accurate\nENCUT = 650.0\nEDIFF = 1E-7\nNELM = 120\nALGO = Normal\nISMEAR = 1\nSIGMA = 0.20\nKSPACING = 0.200\nKGAMMA = .TRUE.\nISPIN = 1\nNSW = 0\nIBRION = -1\nISIF = 2\nLREAL = .FALSE.\nADDGRID = .TRUE.\nLASPH = .TRUE.\nLCHARG = .TRUE.\nLWAVE = .FALSE.\nNEDOS = 2001\nNCORE = 4\nNGXF = 60\nNGYF = 60\nNGZF = 60\n",
+          "directory": "/path/to/hpc_home/running/PxD_TransJEPA_v020/work/LaH10_195GPa/vasp/R_TransJEPA_saddle/a3298a09980d2003",
+          "poscar_to_input_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "max_header_fractional_difference": 4.908956637850181e-07,
+          "E_rho_pct": 1.0872941873470914,
+          "integrated_valence_vasp_e": 19.99999999331285,
+          "integrated_valence_pred_e": 19.985930945700506,
+          "integrated_sad_e": 19.999999999990376,
+          "delta_error_l1_e": 0.2210024742909629,
+          "delta_vasp_l1_e": 0.9614220729138788,
+          "delta_total_vasp_l1_e": 2.396616635300398,
+          "E_delta_Ne_pct": 1.1050123714548143,
+          "E_delta_rel_pct": 22.987039773400294,
+          "E_delta_rel_total_valence_pct": 9.22143621285771,
+          "pxd_scf_iters": 3,
+          "pxd_scf_residual": 7.288347205758328e-07,
+          "barrier_TOTEN_meV": 198.5369900000009,
+          "barrier_sigma0_meV": 198.12882999999815
+        },
+        "R_CINEB_saddle": {
+          "version": "vasp.6.3.2 27Jun22 (build Jan 07 2024 21:48:13) complex",
+          "converged": true,
+          "grid": [
+            60,
+            60,
+            60
+          ],
+          "k_mesh": [
+            11,
+            11,
+            11
+          ],
+          "nkpts": 666,
+          "nbands": 16,
+          "nelect": 20.0,
+          "elapsed_s": 65.574,
+          "TOTEN_eV": -25.36662918,
+          "sigma0_eV": -25.36678687,
+          "forces_eV_A": [
+            [
+              -0.07811,
+              -0.025605,
+              0.034993
+            ],
+            [
+              -0.029377,
+              -0.06377,
+              -0.045137
+            ],
+            [
+              0.041687,
+              0.052162,
+              -0.010099
+            ],
+            [
+              0.036499,
+              0.041861,
+              0.038363
+            ],
+            [
+              -0.049561,
+              0.017989,
+              -0.056308
+            ],
+            [
+              0.029969,
+              0.011541,
+              -0.000261
+            ],
+            [
+              -0.005392,
+              -0.038073,
+              -0.07071
+            ],
+            [
+              0.028595,
+              -0.014796,
+              0.02523
+            ],
+            [
+              0.03116,
+              -0.008362,
+              0.030188
+            ],
+            [
+              -0.005469,
+              0.027054,
+              0.053741
+            ]
+          ],
+          "force_norm_eV_A": 0.2116621296453383,
+          "fmax_eV_A": 0.08933811154261097,
+          "host": "node24",
+          "job_id": "327958",
+          "ranks": 8,
+          "inputs_sha256": {
+            "POSCAR": "6a6b7485f5d76f78ccc778e97ebfcaaaefb28a147df0ad8602216dbfef5d6f7c",
+            "POTCAR": "c3df54e28ba7340c08f96a110459274775c9776f84aeca442e8bc29fa17bed31",
+            "INCAR": "f0c08b982ffd59a7232824f6dbdbc8e89fca960b7ff3bef1d424e20b19f24f21"
+          },
+          "outputs_sha256": {
+            "OUTCAR": "b3ffebeb45d3e243c26ec86fed50413179afa629a4714c87c7054e9d19473e37",
+            "CHGCAR": "caa85215e1f4eb9fbdd4ee135fc36e2ebc2ed70a60fa7a8f7c04bec17e5daba5"
+          },
+          "incar": "SYSTEM = PxD-EPC High-Pressure Hydride Superconductor\nPREC = Accurate\nENCUT = 650.0\nEDIFF = 1E-7\nNELM = 120\nALGO = Normal\nISMEAR = 1\nSIGMA = 0.20\nKSPACING = 0.200\nKGAMMA = .TRUE.\nISPIN = 1\nNSW = 0\nIBRION = -1\nISIF = 2\nLREAL = .FALSE.\nADDGRID = .TRUE.\nLASPH = .TRUE.\nLCHARG = .TRUE.\nLWAVE = .FALSE.\nNEDOS = 2001\nNCORE = 4\nNGXF = 60\nNGYF = 60\nNGZF = 60\n",
+          "directory": "/path/to/hpc_home/running/PxD_TransJEPA_v020/work/LaH10_195GPa/vasp/R_CINEB_saddle/f66304184e0dbabc",
+          "poscar_to_input_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "max_header_fractional_difference": 4.782063710573325e-07,
+          "E_rho_pct": 1.1442263351836282,
+          "integrated_valence_vasp_e": 19.99999999338809,
+          "integrated_valence_pred_e": 19.987329674226025,
+          "integrated_sad_e": 19.99999999814089,
+          "delta_error_l1_e": 0.20522175142501345,
+          "delta_vasp_l1_e": 0.7141382481001031,
+          "delta_total_vasp_l1_e": 1.7775564525513277,
+          "E_delta_Ne_pct": 1.0261087571250673,
+          "E_delta_rel_pct": 28.73697802505137,
+          "E_delta_rel_total_valence_pct": 11.54516083753394,
+          "pxd_scf_iters": 3,
+          "pxd_scf_residual": 7.229550647025462e-07,
+          "barrier_TOTEN_meV": 186.0959099999988,
+          "barrier_sigma0_meV": 185.53534000000127
+        }
+      }
+    }
+  }
+}
