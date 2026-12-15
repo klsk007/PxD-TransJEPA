@@ -24,3 +24,11 @@ outputs/
 .idea/
 .DS_Store
 Thumbs.db
+/cache/
+/idpp/
+/scaffolds/
+/measurements/
+/locks/
+/bands/
+/checkpoints/*.tmp
+/checkpoints/*-v0.3.0.pt

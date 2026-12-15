@@ -13,7 +13,7 @@ from ase import Atoms
 from ase.calculators.singlepoint import SinglePointCalculator
 from ase.mep import NEB
 
-from pxd_trans_jepa import IsomorphicIntentOperator, __version__
+from pxd_trans_jepa import IsomorphicIntentOperator
 
 from .metrics import markdown, score, summarize
 from .run_hyd81_ood_gpu_bench import ALL, CHECKPOINT, LARGE, SCF_HASH, TRAIN, UNIT, sha
@@ -55,7 +55,8 @@ def check_reference(run):
 def check(report, audit):
     meta = report["training"]
     weights = torch.load(CHECKPOINT, map_location="cpu", weights_only=True)
-    assert __version__ == report["version"] == "0.2.0"
+    # Validate against the release that produced the archived measurements.
+    assert report["version"] == "0.2.0"
     assert meta["checkpoint_sha256"] == sha(CHECKPOINT)
     assert CHECKPOINT.stat().st_size == meta["checkpoint_bytes"] < 1_000_000
     assert tuple(weights["cases"]) == tuple(meta["cases"]) == TRAIN

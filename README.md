@@ -1,12 +1,24 @@
 # PxD-TransJEPA
 
-**Version 0.2.0** learns periodic crystal transition paths on a frozen
+**Version 0.3.1** learns periodic crystal transition paths on a frozen
 [PxD-World](https://github.com/klsk007/PxD-World) potential. Given two ASE
 structures, it generates a band of images, evaluates its energy barrier, and
 tracks electronic redistribution. The same operator can sample several
 symmetry-breaking paths or initialize an ASE climbing-image NEB refinement.
 
-The [Hyd81 vacancy benchmark](#hyd81-vacancy-benchmark) tests one shared
+The [v0.3.1 results](#v031-held-out-results) compare two search-free operators
+with MIC Linear and IDPP on **169 held-out bands**. The study reuses the
+2,489-band cache, archived DFT labels and 34 converged CI-NEB references.
+No new DFT calculations or CI-NEB searches were run for v0.3.1.
+
+| Version | Evaluation | Bands evaluated | Reference |
+|---|---|---:|---|
+| [v0.1.0](#periodic-interstitial-benchmark) | Ti₂H training pair | 1 | Standalone SCF CI-NEB |
+| [v0.2.0](#hyd81-vacancy-benchmark) | Hyd81 pressure and cell transfer | 3 + 4 | Frozen SCF CI-NEB |
+| [v0.3.1 A](#route-a--bulk-ion-migration) | LiTraj test, FP-DeErr zero-shot, Ca zero-shot | 50 + 50 + 19 | Archived DFT paths, 25 matched CI timings |
+| [v0.3.1 B](#route-b--catalytic-slabs) | OC20NEB OOD catalysts | 50 | Archived DFT paths, 9 matched CI timings |
+
+The v0.2.0 [Hyd81 vacancy benchmark](#hyd81-vacancy-benchmark) tests one shared
 operator across pressures and cell sizes. It reduced barrier error relative
 to linear and IDPP interpolation in all seven held-out cases using eight
 frozen force calls and zero NEB steps. Errors ranged from **11.34 to
@@ -14,7 +26,7 @@ frozen force calls and zero NEB steps. Errors ranged from **11.34 to
 [full-grid density checks](#full-grid-chgcar-comparison) cover the three
 held-out unit cells.
 
-The older
+The v0.1.0
 [Ti₂H benchmark](#periodic-interstitial-benchmark) is a CPU regression test.
 On the periodic Ti₂H problem the learned band took **5 force calls**
 and had **0.029805 meV** barrier error against a converged **71-call** CI-NEB.
@@ -246,7 +258,7 @@ Here the highest-energy interior image is used for climbing.
    $\sum_I M_I d_I/\sum_I M_I$ from each displacement. The strain
    $\mathrm{sym}(C_t^{-1}C_B)-I$ splits into trace and traceless
    symmetric components, $0e+2e$.
-2. **Projection and intent.** A gated periodic message layer produces
+2. **Projection and intent.** Gated periodic message passing produces
    $z_t=P_\phi(s_t)$ in $C(0e+1o+2e)$. Inputs include shell norms, species,
    scalar features, multipoles, fields and conservative forces. Both the
    bridge harmonics and multipoles use cyclic $(y,z,x)$ axes. The vector
@@ -263,7 +275,7 @@ Here the highest-energy interior image is used for climbing.
    time zero. Flow mode integrates a COM-projected isotropic Gaussian with
    Heun RK2 (three steps by default). Every sampled branch is evaluated,
    and the lowest measured barrier wins.
-4. **Stage 1.** The local projector receives gradients from both states.
+4. **Stage 1 with the chord prior.** The local projector receives gradients from both states.
    The distant query detaches **both** projections. With
    $u^*=\Pi_{\rm COM}(\Delta R-\alpha_0F)$ and prior $u^0$, both calls
    use $u^\tau=(1-\tau)u^0+\tau u^*$ and target velocity $u^*-u^0$.
@@ -282,7 +294,7 @@ Here the highest-energy interior image is used for climbing.
 
 ### Path conventions
 
-`max_steps=K` means $K+1$ images including pinned endpoints. By default
+`max_steps=K` means $K+1$ images including pinned endpoints. With the default chord prior
 the integrator fixes equal progress along the endpoint chord and learns all
 transverse motion autoregressively. Use `fixed_progress=False` or
 `--no-fixed-progress` for the unmodified intermediate proposals. The trust
@@ -291,17 +303,502 @@ pinning. Choose enough steps to resolve the path and inspect the last gap.
 One chain costs $K+1$ calls. With $B$ branches the endpoints are shared,
 so the cost is $2+B(K-1)$.
 
-Inputs must be nonempty, unconstrained, fully periodic crystals of matching
-composition and isotope masses. Choose compatible lattice bases and a
+Inputs must be nonempty, fully periodic crystals of matching composition
+and isotope masses. Choose compatible lattice bases and a
 common origin. Long diffusion windings or exchanges ambiguous under nearest
 matching require intermediate waypoints. The rollout also permits changing
 cells using affine motion and the predicted symmetric rate. Its reported
 normal force then describes only Cartesian site motion. The variational
 CI-NEB loss and ASE comparison require a common fixed cell.
 
+ASE `FixAtoms` is supported. For a slab, retain the full periodic vacuum
+cell and use identical fixed-site indices and coordinates at both endpoints.
+Fixed atoms stay in the oracle and projector neighborhoods and map to themselves.
+Only free atoms participate in species matching, motion and NEB force residuals.
+The substrate supplies the reference frame, so the projections above zero
+fixed-site motion and keep any net translation of the free atoms. When all
+sites are free the original mass-weighted projection applies.
+
+For `prior="idpp"`, the integrator uses a fixed cell and a geometric guide
+from the endpoint pair, with fixed progress disabled. The autoregressive
+mode uses $K+1$ calls. The optional `parallel_denoise=True` pass instead
+queries the scaffold in both directions using shared states, averages the
+corrections and independently evaluates the updated interiors. It costs
+$K+1$ proposal calls and $K-1$ scoring calls. Both modes use zero NEB
+updates on the oracle potential.
+
+## Public bulk and surface benchmark
+
+### v0.3.1 evaluation protocol
+
+The test cap is **50 bands per dataset**, including every intermediate
+image in each selected band. The [sampler](benchmarks/public_neb_zero_dft/subsets.py)
+puts converged CI references first within each stratum. It then ranks
+keys by SHA-256 of `pxd-v031/test/31/` followed by the key (seed 31).
+Selection uses no model scores. Prioritizing converged cases can favor easier
+paths, so these sample means do not estimate the full held-out populations.
+
+| Set | Available | Evaluated | Stratification | Saved CI pairs |
+|---|---:|---:|---|---:|
+| LiTraj test | 220 | 50 | 36 five-image and 14 seven-image paths | 8 |
+| FP-DeErr | 154 | 50 | 25 Li and 25 Na, all formula-disjoint from LiTraj | 12 |
+| Ca cathodes | 19 | 19 | Entire set | 5 |
+| OC20NEB OOD | 312 | 50 | All 5 desorptions, 23 dissociations and 22 transfers | 9 |
+
+Each route also uses 25 prespecified validation rollouts. Checkpoint selection
+uses the full validation splits. The rollout checks report every outcome,
+including missed targets, and leave the checkpoints and test keys unchanged.
+
+### How to interpret the results
+
+**Bulk ions.** Route A lowered all five mean path metrics relative to both
+baselines in validation and on the 50 LiTraj test bands. On LiTraj the
+mean active-ion RMSD fell from 0.541 Å for MIC Linear and 0.484 Å for IDPP
+to 0.435 Å. The mean maximum perpendicular force fell from 15.82 and
+4.13 eV/Å to 2.79 eV/Å. Both halves of the 50-band FP-DeErr sample
+(25 Li and 25 Na) and the 19 zero-shot Ca bands also improved on all
+five metrics. Active-ion RMSD on the unseen Na paths was 0.155 Å,
+compared with 0.238 Å for MIC Linear and 0.217 Å for IDPP.
+
+**Catalytic slabs.** Route B lowered all three mean RMSDs relative to both
+baselines on ID validation and OOD. It **missed the barrier and force
+targets** on both sets. On the 50 OOD bands, active RMSD improved over
+IDPP in 42 cases, while maximum perpendicular force improved in just 7.
+The gap was largest on the 23 dissociations. Their mean oracle barrier
+was 21.40 eV for TransJEPA and 6.22 eV for IDPP. The learned correction
+can create severe clashes even when the overall geometry is closer to
+the archived path. The direct head’s OOD MAE of 650.37 meV measures an
+endpoint prediction and cannot certify the generated path.
+
+**Speed.** Including the cost of scoring corrected interiors, inference
+was 8.36× faster on 25 bulk pairs and 20.01× faster on 9 slab pairs
+than the saved CI runs. The reference jobs converged to a specified force tolerance.
+The search-free rollouts supply a proposed path in one pass and do not
+establish that tolerance.
+
+### v0.3.1 data and scaffold audit
+
+The [cache audit](benchmarks/public_neb_zero_dft/cache_audit.json) checked
+all 2,489 archive names and every member CRC against the frozen split
+manifest before training. The original cache occupies 9,152,238,722 bytes.
+The [geometry audit](benchmarks/public_neb_zero_dft/scaffold_audit.json)
+uses only the endpoints of the training and validation bands. All 1,784
+scaffolds converged with the IDPP pair potential and no oracle calls.
+
+| Training set | Bands | IDPP interiors | Bands above old step limit | Largest IDPP step (Å) | Minimum IDPP pair distance (Å) |
+|---|---:|---:|---:|---:|---:|
+| LiTraj | 1,220 | 4,272 | 1,182 above 0.45 Å | 1.5685 | 1.1812 |
+| OC20NEB | 260 | 2,080 | 206 above 0.32 Å | 1.4098 | 0.9334 |
+
+The step columns use the largest single-atom step in each training scaffold.
+Pair distances cover training interiors. These checks measure the chosen
+initialization. IDPP can still have large oracle forces, and training can
+improve or worsen individual paths.
+
+
+### Scope and splits
+
+All 16,822 reference frames come from the staged, audited public archives.
+The run uses **zero new DFT calculations**. Each archive reader separates
+energies and forces from geometry. Copies passed to the model have no calculator,
+free-form metadata or label arrays. Positions, species, PBC, masses, tags and
+constraints survive. The [loaders](src/pxd_trans_jepa/datasets.py) use the
+release's trusted `read_bands.py` and `audit_bulk.py` and check the archive
+digests. The reports retain the split manifest and per-path measurements.
+
+| Route | Source | Bands | Images | Train | Validation | Held-out pool | Reference |
+|---|---|---:|---:|---:|---:|---:|---|
+| A | LiTraj | 1,681 | 9,261 | 1,220 | 241 | 220 | PBE, official split |
+| A | FP-DeErr | 154 | 1,078 | 0 | 0 | 154 | PBE/+U, 109 Li and 45 Na |
+| A | Ca cathodes | 19 | 133 | 0 | 0 | 19 | PBE, five converged interior images each |
+| B | OC20NEB matched TS | 635 | 6,350 | 260 | 63 | 312 | RPBE, final ten images |
+
+**Route A.** Only LiTraj training bands enter optimization. Both external
+datasets use the same checkpoint without adaptation. The formula-disjoint
+FP subset removes 12 potential overlaps with LiTraj training and one with
+validation from `overlap.json`. This filter is based on reduced formula and
+does not establish structure identity. Na and Ca describe unseen migrating
+species for the operator. The universal oracle has separate pretraining.
+The staged DFT-1616 audit identifies four LiTraj training bands and three
+validation bands with matching MP IDs, and none on the official test split.
+
+The calcium loader uses the convergence and completion flags from
+`audit_ca.py` in `ca_outcars_cache.tgz`. It reads the final physical
+`TOTAL-FORCE` block and corresponding sigma→0 energy for images 00–06.
+Six paths have lattice changes above 10⁻⁵ Å in a cell entry. All three
+generators use the initial lattice, mapping the product into it at constant
+fractional coordinates. Geometry comparisons apply that same mapping to
+the archived interiors. Frozen reference energies use the original cells.
+The separate Ca subsets expose the effect of this fixed-cell assumption.
+
+**Route B.** The research split groups all 323 ID paths by bulk ID, orders
+the groups by SHA-256 of `pxd-v030/` plus the ID, and fills 63 validation
+slots with whole groups that fit. The remaining 260 train the model.
+All 312 official OOD paths remain held out. The ID and OOD subsets share
+neither bulk IDs nor reduced slab formulas after removing tag-2 adsorbates.
+The [split script](benchmarks/public_neb_zero_dft/manifest.py) verifies both.
+We use only matched internal peaks. Barrierless, unmatched and quarantined
+records are excluded, including
+`dissociation_ood_208_9669_23_111-0_neb1.0.traj`. The manifest supplies
+the endpoint energies. Missing endpoint forces remain masked. All 635
+forward labels agree with the deposited activation energies.
+
+### What is learned and measured
+
+`FrozenPxDOracle.universal_bridge` loads OMat24, the DFT-1616 bridge
+and the Eden readout in FP32. At warm start the energy corrections vanish.
+The batched force-only kernel differentiates the positive-sign EqV3
+energy. Electronic features additionally use the inverted geometry and
+per-cell screened bridge. Cache workers check batched results against
+the full PxDEPC forward pass. The cache holds detached states with
+oracle forces and separate DFT labels. No DFT force is a model input.
+
+The v0.3.1 operator has two gated residual hops with 96 channels of
+$0e+1o+2e$ and 1,081,608 trainable parameters. Omitting the layer count and
+prior preserves the one-hop chord architecture of the earlier checkpoints.
+The guide moves from the current state to the next periodic IDPP image.
+The action adds a learned polar correction and a learned site mobility
+times the current conservative force. Both correction terms start exactly
+at zero. Only the correction is limited, using a 1.5 Å floor and 2.5 times
+the collective L8 norm of the guide. Fixed sites retain their initial positions.
+The two released checkpoints use parallel denoising. At each IDPP interior
+they average the corrections predicted toward the two endpoints. The
+same-image guide is zero, so the residual radius there is 1.5 Å. The
+incoming IDPP step supplies the history in each direction.
+
+The public Stage-1 objective uses the deterministic action. Every epoch
+covers every $t=0,\ldots,K-2$ with terminal goals in both directions.
+Additional shorter goals cycle through $t+2,\ldots,K-1$ wherever possible.
+IDPP interiors supply training-only pull-back examples to the next reference
+image and to the corresponding image at the same index. Same-index examples
+receive triple weight in the action, consistency and clash losses.
+A quadratic energy approximation about the destination IDPP image
+uses its cached force with curvature $24+\lVert F\rVert/0.2$ in eV/Å².
+This term does not evaluate energy at the proposed geometry. The local
+query trains the projector, the goal query detaches both projections,
+and polar PxD-SADL uses `center=False`. Only on-path states carry DFT
+scalar targets $\max_{t\le u\le g}E_u^{\rm DFT}-E_t^{\rm DFT}$.
+
+Selection uses all 241 LiTraj or 63 ID validation bands. For each band,
+divide the summed squared teacher-forced action errors by the summed
+squared reference steps. Let $D$ denote the mean of these ratios.
+Minimize $D/D_{\rm IDPP}+0.25\,\mathrm{MAE}_{\rm eV}/s$ with $s=0.25$
+eV for bulk and $0.5$ eV for slabs. A separate 25-band, label-independent
+validation sample checks actual rollouts against both baselines before
+test evaluation. Linear and IDPP lack direct heads. Their DFT comparison
+uses the absolute errors of their oracle-scored forward barriers.
+
+The forward and backward barriers subtract the first and last energies
+respectively. LiTraj's archived energy span can differ from both.
+An internal saddle must strictly exceed both endpoints. A path whose maximum
+is at an endpoint may still contain local extrema.
+
+The generator receives two cleaned endpoints in their supplied site order
+and the number of intervals. Each method preserves the same MIC winding.
+Search-free TransJEPA uses a single deterministic rollout with zero NEB
+steps. Its scalar prediction comes from the initial query. Linear and IDPP
+have no scalar head and need zero oracle calls to interpolate. IDPP relaxes
+a pair-distance objective. The measured totals below include frozen-oracle
+scoring of every generated image for all methods. The reference cache is
+opened only after generation.
+
+- Geometry errors use intermediate images at the same index, with sitewise
+  MIC and mass-weighted translation removal only in fully free cells.
+  Each band contributes one RMS vector error over images and selected sites.
+  The active sites are the named ion with the largest endpoint MIC or all
+  free tag-2 adsorbates. P90 is over bands. Saddle RMSD uses all free sites
+  at the internal DFT peak. A dash marks an undefined statistic.
+- The direct head MAE uses archived DFT forward barriers. Oracle MAE compares
+  the frozen forward barriers of generated and archived geometries.
+  Max F⊥ is the mean of the largest individual perpendicular force norm in
+  each band. These frozen-potential diagnostics cannot establish a DFT
+  energy or force at a new geometry.
+- Progress is a learned proxy. Monotonicity counts nondecreasing successive
+  predictions, including the endpoint. Δc is the Frobenius norm of the
+  change in DFT-1616 coefficients between adjacent predicted images.
+  The precursor is the largest adsorbate change strictly before the
+  DFT peak, defined only when an earlier step exists.
+- The CI audit uses only the 34 of 60 saved runs that converged with
+  climbing enabled and maximum effective force ≤0.05 eV/Å. Records match
+  by band key, image count and both endpoint energies within 0.005 eV.
+  Each force evaluation counts one geometry, including batched calls.
+  Time ratios include path construction and scoring. They exclude training,
+  model loading, kernel warmup and reference pre-encoding. These ratios
+  measure cost only. Zero-step predictions have no CI convergence guarantee.
+
+<!-- public-neb-results -->
+
+### v0.3.1 held-out results
+
+Every method takes zero NEB steps. Means use the same bands within each set. Only bands with an internal DFT peak contribute to saddle RMSD. The last column compares each generated path’s oracle barrier with the DFT barrier.
+
+| Set | Bands / saddles | Method | Free Å | Active Å | Saddle Å | Oracle barrier eV | Max F⊥ eV/Å | Barrier MAE meV |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| LiTraj test | 50 / 47 | MIC Linear | 0.0860 | 0.5406 | 0.1089 | 3.5590 | 15.8216 | 2851.83 |
+| LiTraj test | 50 / 47 | IDPP | 0.0818 | 0.4845 | 0.1023 | 1.8853 | 4.1280 | 1189.50 |
+| LiTraj test | 50 / 47 | TransJEPA | 0.0760 | 0.4348 | 0.0957 | 1.0887 | 2.7927 | 575.98 |
+| FP-DeErr disjoint | 50 / 50 | MIC Linear | 0.0570 | 0.2917 | 0.0625 | 2.0284 | 7.3810 | 1758.99 |
+| FP-DeErr disjoint | 50 / 50 | IDPP | 0.0531 | 0.2644 | 0.0576 | 0.8963 | 2.4773 | 626.85 |
+| FP-DeErr disjoint | 50 / 50 | TransJEPA | 0.0485 | 0.2043 | 0.0527 | 0.6619 | 1.6682 | 404.95 |
+| Ca all | 19 / 14 | MIC Linear | 0.1876 | 0.9120 | 0.2183 | 5.0882 | 15.7611 | 4661.24 |
+| Ca all | 19 / 14 | IDPP | 0.1841 | 0.8732 | 0.2119 | 2.5301 | 4.1555 | 2103.16 |
+| Ca all | 19 / 14 | TransJEPA | 0.1784 | 0.8088 | 0.2032 | 1.9107 | 3.2520 | 1483.77 |
+| OC20NEB OOD | 50 / 50 | MIC Linear | 0.4505 | 0.9170 | 0.4056 | 34.8306 | 130.7382 | 33408.90 |
+| OC20NEB OOD | 50 / 50 | IDPP | 0.4547 | 0.9287 | 0.4011 | 5.4164 | 12.9100 | 3994.69 |
+| OC20NEB OOD | 50 / 50 | TransJEPA | 0.4415 | 0.9005 | 0.3876 | 14.0330 | 66.6576 | 12611.35 |
+
+### Route A · bulk ion migration
+
+[PxD-TransJEPA-BulkIon-v0.3.1.pt](checkpoints/PxD-TransJEPA-BulkIon-v0.3.1.pt) contains 1,081,608 trainable parameters in 4,348,597 bytes. Validation selected epoch 15 of 16 at joint score 0.79579, normalized drift MSE 0.33113 and forward MAE 364.36 meV. [Full Route A report](benchmarks/public_neb_zero_dft/routeA_bulk_ion_results.json)
+
+One-pass parallel denoising. N proposal calls plus N-2 independent scoring calls. N counts both endpoints and all interior images.
+
+#### Validation rollouts
+
+Each route uses the first 25 validation keys sorted by SHA-256 of `pxd-v031/validation/` followed by the key. Saddle errors use internal peaks. The last row compares the direct head to oracle-scored interpolation barriers against the same archived DFT labels.
+
+| Mean | Bands | TransJEPA | Linear | IDPP | Below both |
+|---|---:|---:|---:|---:|---|
+| Free RMSD (Å) | 25 | 0.08027 | 0.08702 | 0.08392 | Yes |
+| Active RMSD (Å) | 25 | 0.39350 | 0.47442 | 0.44454 | Yes |
+| Saddle RMSD (Å) | 19 | 0.07240 | 0.08201 | 0.07670 | Yes |
+| Oracle barrier (eV) | 25 | 0.94212 | 2.22363 | 1.39395 | Yes |
+| Max F⊥ (eV/Å) | 25 | 2.50880 | 6.69546 | 3.22108 | Yes |
+| DFT barrier MAE (meV) | 25 | 292.43222 | 1720.57588 | 890.89326 | Yes |
+
+#### Held-out comparisons
+
+Each cell records whether the TransJEPA mean was strictly below both baselines on the same eligible bands. Per-band wins, ties and losses are in the JSON.
+
+| Set | Free | Active | Saddle | Oracle barrier | Max F⊥ |
+|---|---|---|---|---|---|
+| LiTraj test | Yes | Yes | Yes | Yes | Yes |
+| FP-DeErr disjoint | Yes | Yes | Yes | Yes | Yes |
+| FP-DeErr Li | Yes | Yes | Yes | Yes | Yes |
+| FP-DeErr Na | Yes | Yes | Yes | Yes | Yes |
+| Ca all | Yes | Yes | Yes | Yes | Yes |
+
+<details>
+<summary>Subgroups, direct head error, oracle diagnostics and costs</summary>
+
+Subgroups overlap. The Oracle MAE column uses the frozen barrier on the archived reference path as its target. Head MAE uses DFT labels.
+
+| Set | Bands | Internal | Monotonic | DFT forward mean (eV) | Head MAE (meV) | Internal head MAE (meV) |
+|---|---:|---:|---:|---:|---:|---:|
+| LiTraj test | 50 | 47 | 2 | 0.753 | 302.51 | 298.73 |
+| LiTraj internal | 47 | 47 | 0 | 0.787 | 298.73 | 298.73 |
+| LiTraj endpoint | 3 | 0 | 2 | 0.220 | 361.66 | — |
+| LiTraj monotonic | 2 | 0 | 2 | 0.330 | 330.38 | — |
+| FP-DeErr disjoint | 50 | 50 | 0 | 0.269 | 318.80 | 318.80 |
+| FP-DeErr Li | 25 | 25 | 0 | 0.302 | 301.16 | 301.16 |
+| FP-DeErr Na | 25 | 25 | 0 | 0.237 | 336.44 | 336.44 |
+| Ca all | 19 | 14 | 0 | 0.427 | 324.61 | 312.66 |
+| Ca internal | 14 | 14 | 0 | 0.457 | 312.66 | 312.66 |
+| Ca endpoint | 5 | 0 | 0 | 0.342 | 358.06 | — |
+| Ca fixed cell | 13 | 11 | 0 | 0.444 | 301.64 | 330.94 |
+| Ca variable cell | 6 | 3 | 0 | 0.391 | 374.38 | 245.65 |
+
+| Set | Method | Free Å | Active Å | Active P90 Å | Saddle Å | Oracle barrier eV | Oracle MAE meV | Max F⊥ eV/Å | Proposal calls | Total calls | Proposal ms | Total ms |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| LiTraj test | TransJEPA | 0.0760 | 0.4348 | 0.7602 | 0.0957 | 1.0887 | 782.60 | 2.793 | 5.56 | 9.12 | 3603.9 | 5784.2 |
+| LiTraj test | MIC Linear | 0.0860 | 0.5406 | 1.0164 | 0.1089 | 3.5590 | 2794.82 | 15.822 | 0.00 | 5.56 | 1.3 | 2130.7 |
+| LiTraj test | IDPP | 0.0818 | 0.4845 | 0.7787 | 0.1023 | 1.8853 | 1150.01 | 4.128 | 0.00 | 5.56 | 113.6 | 2235.9 |
+| LiTraj internal | TransJEPA | 0.0770 | 0.4432 | 0.7781 | 0.0957 | 1.1400 | 783.22 | 2.801 | 5.60 | 9.19 | 3671.5 | 5899.5 |
+| LiTraj internal | MIC Linear | 0.0874 | 0.5527 | 1.0507 | 0.1089 | 3.7519 | 2925.34 | 16.639 | 0.00 | 5.60 | 1.3 | 2174.0 |
+| LiTraj internal | IDPP | 0.0829 | 0.4932 | 0.7792 | 0.1023 | 1.9706 | 1182.06 | 4.205 | 0.00 | 5.60 | 117.0 | 2282.8 |
+| LiTraj endpoint | TransJEPA | 0.0614 | 0.3034 | 0.5207 | — | 0.2841 | 772.93 | 2.655 | 5.00 | 8.00 | 2544.5 | 3978.1 |
+| LiTraj endpoint | MIC Linear | 0.0644 | 0.3513 | 0.6063 | — | 0.5367 | 750.10 | 3.015 | 0.00 | 5.00 | 1.2 | 1452.3 |
+| LiTraj endpoint | IDPP | 0.0643 | 0.3471 | 0.5958 | — | 0.5493 | 647.85 | 2.916 | 0.00 | 5.00 | 60.2 | 1501.7 |
+| LiTraj monotonic | TransJEPA | 0.0428 | 0.1518 | 0.1715 | — | 0.2392 | 972.44 | 3.291 | 5.00 | 8.00 | 3040.9 | 4776.9 |
+| LiTraj monotonic | MIC Linear | 0.0432 | 0.1734 | 0.1975 | — | 0.4457 | 765.90 | 3.574 | 0.00 | 5.00 | 1.1 | 1796.8 |
+| LiTraj monotonic | IDPP | 0.0438 | 0.1736 | 0.1963 | — | 0.5319 | 679.75 | 3.645 | 0.00 | 5.00 | 68.2 | 1851.0 |
+| FP-DeErr disjoint | TransJEPA | 0.0485 | 0.2043 | 0.3932 | 0.0527 | 0.6619 | 415.30 | 1.668 | 7.00 | 12.00 | 3894.6 | 6463.7 |
+| FP-DeErr disjoint | MIC Linear | 0.0570 | 0.2917 | 0.5259 | 0.0625 | 2.0284 | 1781.79 | 7.381 | 0.00 | 7.00 | 1.6 | 2135.7 |
+| FP-DeErr disjoint | IDPP | 0.0531 | 0.2644 | 0.4629 | 0.0576 | 0.8963 | 649.65 | 2.477 | 0.00 | 7.00 | 110.9 | 2236.7 |
+| FP-DeErr Li | TransJEPA | 0.0467 | 0.2533 | 0.4796 | 0.0491 | 0.6369 | 374.66 | 1.706 | 7.00 | 12.00 | 4665.8 | 7756.5 |
+| FP-DeErr Li | MIC Linear | 0.0563 | 0.3451 | 0.6127 | 0.0600 | 2.1260 | 1863.75 | 7.925 | 0.00 | 7.00 | 1.6 | 2634.8 |
+| FP-DeErr Li | IDPP | 0.0524 | 0.3119 | 0.5688 | 0.0552 | 0.9424 | 680.15 | 2.588 | 0.00 | 7.00 | 160.0 | 2781.3 |
+| FP-DeErr Na | TransJEPA | 0.0503 | 0.1553 | 0.2814 | 0.0562 | 0.6869 | 455.94 | 1.631 | 7.00 | 12.00 | 3123.3 | 5170.8 |
+| FP-DeErr Na | MIC Linear | 0.0578 | 0.2383 | 0.4334 | 0.0651 | 1.9308 | 1699.84 | 6.837 | 0.00 | 7.00 | 1.6 | 1636.6 |
+| FP-DeErr Na | IDPP | 0.0538 | 0.2169 | 0.4004 | 0.0599 | 0.8501 | 619.16 | 2.367 | 0.00 | 7.00 | 61.9 | 1692.0 |
+| Ca all | TransJEPA | 0.1784 | 0.8088 | 2.5830 | 0.2032 | 1.9107 | 1217.18 | 3.252 | 7.00 | 12.00 | 3691.3 | 6084.5 |
+| Ca all | MIC Linear | 0.1876 | 0.9120 | 2.7174 | 0.2183 | 5.0882 | 4394.64 | 15.761 | 0.00 | 7.00 | 2.2 | 1917.6 |
+| Ca all | IDPP | 0.1841 | 0.8732 | 2.6549 | 0.2119 | 2.5301 | 1836.57 | 4.156 | 0.00 | 7.00 | 93.3 | 2004.7 |
+| Ca internal | TransJEPA | 0.1933 | 0.8671 | 2.8242 | 0.2032 | 1.9056 | 1177.52 | 3.189 | 7.00 | 12.00 | 3516.8 | 5777.5 |
+| Ca internal | MIC Linear | 0.2045 | 0.9904 | 2.9395 | 0.2183 | 5.7573 | 5029.25 | 19.172 | 0.00 | 7.00 | 2.1 | 1794.6 |
+| Ca internal | IDPP | 0.1998 | 0.9396 | 2.8912 | 0.2119 | 2.5438 | 1815.72 | 4.337 | 0.00 | 7.00 | 98.3 | 1882.9 |
+| Ca endpoint | TransJEPA | 0.1366 | 0.6456 | 0.8173 | — | 1.9250 | 1328.22 | 3.429 | 7.00 | 12.00 | 4179.8 | 6944.0 |
+| Ca endpoint | MIC Linear | 0.1404 | 0.6923 | 0.8716 | — | 3.2146 | 2617.74 | 6.210 | 0.00 | 7.00 | 2.4 | 2262.0 |
+| Ca endpoint | IDPP | 0.1401 | 0.6873 | 0.8589 | — | 2.4917 | 1894.93 | 3.647 | 0.00 | 7.00 | 79.3 | 2345.5 |
+| Ca fixed cell | TransJEPA | 0.1869 | 0.8965 | 2.8724 | 0.2132 | 1.6886 | 994.13 | 2.827 | 7.00 | 12.00 | 3327.6 | 5457.4 |
+| Ca fixed cell | MIC Linear | 0.1989 | 1.0221 | 2.9839 | 0.2317 | 5.4104 | 4715.83 | 18.783 | 0.00 | 7.00 | 2.1 | 1672.0 |
+| Ca fixed cell | IDPP | 0.1941 | 0.9695 | 2.9385 | 0.2243 | 2.3934 | 1698.85 | 3.941 | 0.00 | 7.00 | 89.6 | 1750.9 |
+| Ca variable cell | TransJEPA | 0.1601 | 0.6187 | 0.8029 | 0.1667 | 2.3918 | 1700.45 | 4.173 | 7.00 | 12.00 | 4479.2 | 7443.2 |
+| Ca variable cell | MIC Linear | 0.1632 | 0.6734 | 0.8559 | 0.1693 | 4.3901 | 3698.72 | 9.214 | 0.00 | 7.00 | 2.5 | 2449.8 |
+| Ca variable cell | IDPP | 0.1623 | 0.6646 | 0.8444 | 0.1665 | 2.8263 | 2134.96 | 4.621 | 0.00 | 7.00 | 101.2 | 2554.5 |
+
+</details>
+
+### Route B · catalytic slabs
+
+[PxD-TransJEPA-OC20Slab-v0.3.1.pt](checkpoints/PxD-TransJEPA-OC20Slab-v0.3.1.pt) contains 1,081,608 trainable parameters in 4,348,668 bytes. Validation selected epoch 20 of 20 at joint score 0.41396, normalized drift MSE 0.70782 and forward MAE 589.88 meV. [Full Route B report](benchmarks/public_neb_zero_dft/routeB_oc20neb_results.json)
+
+One-pass parallel denoising. N proposal calls plus N-2 independent scoring calls. N counts both endpoints and all interior images.
+
+#### Validation rollouts
+
+Each route uses the first 25 validation keys sorted by SHA-256 of `pxd-v031/validation/` followed by the key. Saddle errors use internal peaks. The last row compares the direct head to oracle-scored interpolation barriers against the same archived DFT labels.
+
+| Mean | Bands | TransJEPA | Linear | IDPP | Below both |
+|---|---:|---:|---:|---:|---|
+| Free RMSD (Å) | 25 | 0.41059 | 0.42138 | 0.42895 | Yes |
+| Active RMSD (Å) | 25 | 0.85436 | 0.87998 | 0.90208 | Yes |
+| Saddle RMSD (Å) | 25 | 0.40711 | 0.42110 | 0.42617 | Yes |
+| Oracle barrier (eV) | 25 | 9.39093 | 23.14409 | 3.29082 | No |
+| Max F⊥ (eV/Å) | 25 | 45.81884 | 136.70625 | 7.85122 | No |
+| DFT barrier MAE (meV) | 25 | 597.54670 | 21837.97369 | 1984.69869 | Yes |
+
+#### Held-out comparisons
+
+Each cell records whether the TransJEPA mean was strictly below both baselines on the same eligible bands. Per-band wins, ties and losses are in the JSON.
+
+| Set | Free | Active | Saddle | Oracle barrier | Max F⊥ |
+|---|---|---|---|---|---|
+| OOD | Yes | Yes | Yes | No | No |
+
+The OOD target thresholds were <4.97 eV and <18.26 eV/Å. The respective means were 14.0330 eV and 66.6576 eV/Å. The time ratio on 9 matched bands was 20.01× against a target of >10×.
+
+<details>
+<summary>Subgroups, direct head error, oracle diagnostics and costs</summary>
+
+Subgroups overlap. The Oracle MAE column uses the frozen barrier on the archived reference path as its target. Head MAE uses DFT labels.
+
+| Set | Bands | Internal | Monotonic | DFT forward mean (eV) | Head MAE (meV) | Internal head MAE (meV) |
+|---|---:|---:|---:|---:|---:|---:|
+| OOD | 50 | 50 | 0 | 1.422 | 650.37 | 650.37 |
+| OOD desorption | 5 | 5 | 0 | 1.041 | 961.25 | 961.25 |
+| OOD dissociation | 23 | 23 | 0 | 1.562 | 700.87 | 700.87 |
+| OOD transfer | 22 | 22 | 0 | 1.362 | 526.91 | 526.91 |
+
+| Set | Method | Free Å | Active Å | Active P90 Å | Saddle Å | Oracle barrier eV | Oracle MAE meV | Max F⊥ eV/Å | Proposal calls | Total calls | Proposal ms | Total ms |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| OOD | TransJEPA | 0.4415 | 0.9005 | 1.3846 | 0.3876 | 14.0330 | 10876.72 | 66.658 | 10.00 | 18.00 | 3146.1 | 5274.6 |
+| OOD | MIC Linear | 0.4505 | 0.9170 | 1.3851 | 0.4056 | 34.8306 | 31674.28 | 130.738 | 0.00 | 10.00 | 2.0 | 1311.0 |
+| OOD | IDPP | 0.4547 | 0.9287 | 1.4240 | 0.4011 | 5.4164 | 2260.07 | 12.910 | 0.00 | 10.00 | 110.9 | 1400.5 |
+| OOD desorption | TransJEPA | 0.2632 | 0.5131 | 0.8833 | 0.2433 | 3.2103 | 1807.64 | 20.015 | 10.00 | 18.00 | 2776.5 | 4733.9 |
+| OOD desorption | MIC Linear | 0.2775 | 0.5469 | 0.9050 | 0.2638 | 2.5931 | 1190.38 | 8.618 | 0.00 | 10.00 | 1.8 | 1101.2 |
+| OOD desorption | IDPP | 0.2776 | 0.5470 | 0.9052 | 0.2640 | 2.1068 | 704.10 | 4.020 | 0.00 | 10.00 | 53.6 | 1125.3 |
+| OOD dissociation | TransJEPA | 0.4358 | 0.9607 | 1.4687 | 0.3549 | 21.3947 | 16778.54 | 107.577 | 10.00 | 18.00 | 3067.5 | 5134.2 |
+| OOD dissociation | MIC Linear | 0.4408 | 0.9677 | 1.4464 | 0.3678 | 50.8255 | 46209.38 | 220.934 | 0.00 | 10.00 | 2.0 | 1264.6 |
+| OOD dissociation | IDPP | 0.4457 | 0.9826 | 1.4833 | 0.3568 | 6.2224 | 1606.29 | 19.556 | 0.00 | 10.00 | 125.5 | 1370.2 |
+| OOD transfer | TransJEPA | 0.4880 | 0.9256 | 1.3701 | 0.4546 | 8.7964 | 6767.80 | 34.479 | 10.00 | 18.00 | 3312.3 | 5544.3 |
+| OOD transfer | MIC Linear | 0.4999 | 0.9481 | 1.3723 | 0.4775 | 25.4353 | 23406.65 | 64.197 | 0.00 | 10.00 | 2.1 | 1407.3 |
+| OOD transfer | IDPP | 0.5045 | 0.9590 | 1.4064 | 0.4786 | 5.3258 | 3297.20 | 7.982 | 0.00 | 10.00 | 108.7 | 1494.7 |
+
+| Surface set | Mean nondecreasing fraction | Fully monotonic | All Δc at peak | Adsorbate Δc at peak | Adsorbate precursor | Eligible |
+|---|---:|---:|---:|---:|---:|---:|
+| OOD | 0.9867 | 45/50 | 0.1145 | 0.0986 | 0.1367 | 50 |
+| OOD desorption | 0.9778 | 4/5 | 0.0761 | 0.0632 | 0.0717 | 5 |
+| OOD dissociation | 0.9807 | 20/23 | 0.1419 | 0.1248 | 0.1746 | 23 |
+| OOD transfer | 0.9949 | 21/22 | 0.0945 | 0.0792 | 0.1118 | 22 |
+
+</details>
+
+### CI-NEB costs on the matched subsets
+
+These are historical CI totals divided by current totals on the same keys. All scoring calls and recorded continuation costs are included. The jobs ran at different times. Only one matched record breaks down cost by optimizer. The others appear as unsegmented.
+
+| Route and stratum | Converged | Worst residual eV/Å | CI calls | TransJEPA calls | Call ratio | CI seconds | TransJEPA seconds | Time ratio |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A · All | 25/25 | 0.049972 | 3,594 | 272 | 13.21× | 1295.29 | 154.88 | 8.36× |
+| A · Ca | 5/5 | 0.048917 | 1,007 | 60 | 16.78× | 377.65 | 32.90 | 11.48× |
+| A · FP-DeErr Li | 6/6 | 0.049661 | 755 | 72 | 10.49× | 265.59 | 47.95 | 5.54× |
+| A · FP-DeErr Na | 6/6 | 0.049274 | 344 | 72 | 4.78× | 76.18 | 28.30 | 2.69× |
+| A · LiTraj | 8/8 | 0.049972 | 1,488 | 68 | 21.88× | 575.86 | 45.73 | 12.59× |
+| B · All | 9/9 | 0.049942 | 8,024 | 162 | 49.53× | 875.84 | 43.77 | 20.01× |
+| B · Desorption | 3/3 | 0.049931 | 3,228 | 54 | 59.78× | 390.41 | 14.02 | 27.85× |
+| B · Dissociation | 4/4 | 0.049528 | 3,087 | 72 | 42.88× | 304.77 | 18.32 | 16.64× |
+| B · Transfer | 2/2 | 0.049942 | 1,709 | 36 | 47.47× | 180.66 | 11.44 | 15.80× |
+
+| Route | Optimizer | Steps | Calls | Seconds |
+|---|---|---:|---:|---:|
+| A | FIRE | 25 | 132 | 61.39 |
+| A | multisecant | 300 | 372 | 188.53 |
+| A | unsegmented | 881 | 3,090 | 1045.37 |
+| B | unsegmented | 1,218 | 8,024 | 875.84 |
+
+Route A continued 1 band across jobs. The frozen CI profile had an internal maximum on 15 of 25 bands.
+
+Route B continued 1 band across jobs. The frozen CI profile had an internal maximum on 6 of 9 bands.
+
+<!-- /public-neb-results -->
+
+### Reproduce the public runs
+
+The [submission helper](benchmarks/public_neb_zero_dft/submit.sh) uses
+UniScheduler on `hpc-cluster`. For a fresh run, stage this checkout and
+the CPU-generated `scaffolds/` directory under the v0.3.1 root. Both jobs
+reuse the shared feature cache and a snapshot of the original 60 CI files.
+
+```bash
+cd /path/to/hpc_home/running/PxD_TransJEPA_v031
+P=benchmarks/public_neb_zero_dft
+for f in cache bands manifest.json PxD-World; do
+  test -e "$f" || ln -s "../PxD_TransJEPA_v030/$f" "$f"
+done
+mkdir -p measurements idpp
+test -d measurements/ci || cp -r ../PxD_TransJEPA_v030/measurements/ci measurements/
+python3 "$P/audit_cache.py"
+bash "$P/submit.sh" bulk 1 campaign A --batch-size 320 --epochs 16
+bash "$P/submit.sh" slab 1 campaign B --batch-size 240 --epochs 20
+```
+
+Generate missing CPU paths with
+`python -m benchmarks.public_neb_zero_dft.idpp_cache geometry --root DIR`.
+DIR needs the frozen manifest and only the train and validation files
+under `bands/`. The two jobs encode 6,352 new IDPP training interiors.
+The 304 validation files contain positions without new oracle states.
+For the paired run, `touch idpp/assist-bulk.<slab-job-id>` before slab
+feature preparation finishes lets that GPU help generate the remaining
+LiTraj training features in reverse key order. The operators still use
+separate training splits. Both fits use seed 173. To let the slab worker
+share unfinished test bands after both validation checks, put the bulk
+job ID in `measurements/assist-bulk.<slab-job-id>`. The worker exits if
+bulk validation is still pending. Each test key is claimed once.
+
+Each campaign saves the jointly selected checkpoint, measures the
+25 validation rollouts, then evaluates the fixed test subset. The
+separate `gate` and `eval` commands enforce a strict all-metrics pass
+when requested. No campaign starts a CI search. Measurements are keyed by
+checkpoint SHA-256 and can be resumed with the same weights using
+`python -m benchmarks.public_neb_zero_dft.pipeline campaign --route A`
+(or `B`) on an allocated GPU. Assemble the JSON files with
+`python3 -m benchmarks.public_neb_zero_dft.report AB` in the staged tree.
+After syncing the reports and checkpoints, run
+`python -m benchmarks.public_neb_zero_dft.tables` locally to verify the
+hashes, recompute the aggregate metrics and refresh these tables.
+
+The public checkpoints contain only the transition model and configuration.
+The Python loader validates the weights against the corresponding report.
+For example, from the repository root the bulk operator loads on CPU with
+
+```python
+from benchmarks.public_neb_zero_dft.pipeline import load_model
+from benchmarks.public_neb_zero_dft.report import HERE, NAMES, read
+
+report = read(HERE / NAMES["A"])
+model = load_model("A", "cpu", report["training"])
+```
+
+Use route `"B"` for slabs. Reproducing the measured paths also requires the
+frozen OMat24 and DFT-1616 weights and Eden configuration listed in the
+report. The historical Hyd81 calculations are separate from this study.
+
 ## Hyd81 vacancy benchmark
 
-### Findings
+This section preserves the v0.2.0 results and historical VASP audits.
+
+### v0.2.0 results
 
 The operator lowers the barrier error and maximum perpendicular force
 relative to interpolation on average in both splits. It underestimates
@@ -760,6 +1257,11 @@ oracle weights, PAW files and raw electronic grids stay on the cluster.
 
 ## Periodic interstitial benchmark
 
+### v0.1.0 results
+
+The v0.1.0 validation uses the exact implicit Sternheimer response for
+the relaxed force Jacobian and stationary-point Hessians.
+
 [The driver](benchmarks/run_hydride_proton_hop_bench.py) uses a 2.95 Å bcc
 Ti₂H cell and symmetry-related tetrahedral H sites. Both Ti atoms can move.
 The frozen standalone SCF potential has seed 1 and nonzero multipole drive
@@ -843,6 +1345,13 @@ of the relaxed coordinate response. The separate C₂ test uses a rigid
 periodic cage and checks the H-subspace saddle Hessian and both sampled
 bypasses. The end-to-end test trains again and runs a fresh reference
 without reading the saved report.
+
+The v0.3.1 archive test loads both FP32 operators on CPU, replays the
+seeded selection, checks reduced formulas against the full LiTraj archive,
+recomputes matched CI cost ratios and verifies the generated README tables.
+Separate tests compare training and inference for the two-hop operator with
+nonzero corrections, reflections, independent site permutations, periodic
+wraps and fixed slab sites.
 
 The Hyd81 archive test loads the FP32 operator on CPU, verifies the input
 and checkpoint hashes, reconstructs the 13 ASE climbing-image force

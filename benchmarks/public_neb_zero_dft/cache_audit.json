@@ -1,0 +1,13 @@
+{
+  "bands": 2489,
+  "counts": {
+    "li": 1681,
+    "fp": 154,
+    "ca": 19,
+    "oc": 635
+  },
+  "bytes": 9152238722,
+  "manifest_sha256": "414508751544514790fdfb308c2ac02eee790a190b6bd773297d877b3e762ddf",
+  "archive_index_sha256": "f21c44213f8ede1253eec968f299e5346a3690dec183ea08ceaa7a374edc1589",
+  "all_member_crc32_verified": true
+}

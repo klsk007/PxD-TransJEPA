@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pxd-trans-jepa"
-version = "0.2.0"
+version = "0.3.1"
 description = "Equivariant transition-path learning and neural CI-NEB on frozen PxD-World"
 readme = "README.md"
 requires-python = ">=3.10"

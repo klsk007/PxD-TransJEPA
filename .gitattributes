@@ -1,0 +1,4 @@
+/benchmarks/hyd81_ood_vasp/*.sh text eol=lf
+/benchmarks/hyd81_ood_vasp/*.json text eol=lf
+/checkpoints/*.pt binary
+/benchmarks/public_neb_zero_dft/*.sh text eol=lf

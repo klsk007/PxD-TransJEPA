@@ -12,8 +12,10 @@ from ase.calculators.singlepoint import SinglePointCalculator
 from pxd_epc.sadl import representation_diagnostics
 
 from ._ase_neb import NEBResult, run_neb
+from ._idpp import _interpolate
 from ._path import Chain, generate_chain, neb_components
-from .alignment import align_states
+from .alignment import align_states, aligned_atoms, free_mask_from_atoms, unwrapped_alignment
+from .datasets import clean_geometry
 from .intent_operator import IsomorphicIntentOperator
 from .oracle import FrozenPxDOracle
 from .trainer import polar_rows
@@ -38,6 +40,9 @@ class TransitionPathResult:
     branch_barriers_eV: list[float]
     selected_branch: int
     branch_images: list[list[Atoms]]
+    adsorbate_multipole_changes: list[float] | None = None
+    proposal_calls: int | None = None
+    proposal_ms: float | None = None
 
     @property
     def saddle_atoms(self) -> Atoms:
@@ -64,7 +69,8 @@ def _frames(chain: Chain, initial: Atoms, q: list[float]) -> list[Atoms]:
     for i, state in enumerate(chain.states):
         image = initial.copy()
         image.cell = state.cell.cpu().numpy()
-        image.positions[:] = chain.positions[i].cpu().numpy()
+        # ASE preserves the initial FP64 anchors even for an FP32 oracle.
+        image.set_positions(chain.positions[i].cpu().numpy(), apply_constraint=True)
         image.info["committor"] = q[i]
         image.calc = SinglePointCalculator(
             image, energy=float(state.energy), forces=chain.forces[i].cpu().numpy()
@@ -90,10 +96,14 @@ def rollout_transition_path(
 ) -> TransitionPathResult:
     """Generate K+1 images with 2 + n_branches*(K-1) frozen force calls,
     plus one midpoint probe per branch for chord-conditioned operators.
+    Parallel IDPP instead takes K+1 proposal calls plus K-1 scoring calls.
 
-    Endpoints share a site order, lattice winding and COM gauge. Each flow
-    branch receives fresh prior draws. No band optimization or reference NEB
-    data enter this function. For a changing lattice the reported Cartesian
+    Endpoints share a site order, lattice winding and either a COM gauge or
+    fixed-site reference frame. Each flow branch receives fresh prior draws.
+    The IDPP prior uses a CPU pair potential on the two endpoints, without
+    oracle calls. Its guide supersedes fixed_progress. No PES optimization
+    or reference NEB data enter this function.
+    For a changing lattice the reported Cartesian
     normal force is a diagnostic only and omits cell degrees of freedom.
     Set prealigned only for unwrapped, fixed-cell, corresponding endpoints.
     """
@@ -101,12 +111,35 @@ def rollout_transition_path(
     calls_before = oracle.force_calls
     if n_branches < 1 or (n_branches != 1 and mode != "flow"):
         raise ValueError("Use one deterministic branch or one or more flow branches")
-    if atoms_initial.constraints or atoms_final.constraints:
-        raise ValueError("Rollout requires unconstrained images")
+    free = free_mask_from_atoms(atoms_initial)
+    if not free.any():
+        raise ValueError("A transition requires at least one free atom")
+    if not torch.equal(free, free_mask_from_atoms(atoms_final)):
+        raise ValueError("FixAtoms sites must match between endpoints")
+    # Protect the caller's ASE objects and unconditionally separate geometry
+    # from single-point labels before invoking even a custom oracle.
+    atoms_initial = clean_geometry(atoms_initial)
+    atoms_final = clean_geometry(atoms_final)
+    scaffold = None
+    if model.prior == "idpp":
+        if not np.array_equal(atoms_initial.cell.array, atoms_final.cell.array):
+            raise ValueError("IDPP requires a fixed cell")
+        if not prealigned:
+            atoms_final = aligned_atoms(atoms_initial, atoms_final)
+            prealigned = True
+        seed, _ = _interpolate(atoms_initial, atoms_final, max_steps, idpp=True, prealigned=True)
+        scaffold = torch.from_numpy(np.stack([im.positions for im in seed]))
     a = oracle.extract_state(atoms_initial)
     b = oracle.extract_state(atoms_final)
     best, barriers, branches = None, [], []
-    q_final = float(model(b, b).committor)
+    q_final = float(
+        model(
+            b,
+            b,
+            alignment=unwrapped_alignment(b, b) if prealigned else None,
+            guide=torch.zeros_like(b.pos) if scaffold is not None else None,
+        ).committor
+    )
     for branch in range(n_branches):
         chain = generate_chain(
             model,
@@ -120,6 +153,7 @@ def rollout_transition_path(
             generator=generator,
             fixed_progress=fixed_progress,
             prealigned=prealigned,
+            scaffold=scaffold,
         )
         if not torch.isfinite(chain.energies).all() or not torch.isfinite(chain.forces).all():
             raise FloatingPointError("Nonfinite path energy or force")
@@ -129,11 +163,19 @@ def rollout_transition_path(
         barrier = float(chain.energies.max() - a.energy)
         barriers.append(barrier)
         if best is None or barrier < best.evaluated_barrier_eV:
-            perp, _ = neb_components(chain.positions, chain.energies, chain.forces)
+            perp, _ = neb_components(chain.positions, chain.energies, chain.forces, a.free_mask)
             density = torch.stack(
                 [s.coeff for s in chain.states[:-1]] + [b.coeff[chain.final_permutation]]
             )
-            delta = [0.0] + density.diff(dim=0).flatten(1).norm(dim=1).tolist()
+            increments = density.diff(dim=0)
+            delta = [0.0] + increments.flatten(1).norm(dim=1).tolist()
+            # OC20 uses tag 2 for adsorbates. The aggregate descriptor above
+            # intentionally includes the substrate and its electronic response.
+            adsorbates = free & torch.from_numpy(atoms_initial.get_tags() == 2)
+            adsorbate_delta = None
+            if adsorbates.any():
+                changes = increments[:, adsorbates.to(density.device)]
+                adsorbate_delta = [0.0] + changes.flatten(1).norm(dim=1).tolist()
             relative = (density - density[0]).flatten(1).norm(dim=1).tolist()
             for frame, change in zip(images, delta):
                 frame.info["multipole_change"] = change
@@ -148,6 +190,7 @@ def rollout_transition_path(
                 saddle_index=int(chain.energies.argmax()),
                 max_perp_force_eV_A=float(perp.norm(dim=-1).max()),
                 multipole_changes=delta,
+                adsorbate_multipole_changes=adsorbate_delta,
                 multipole_from_initial=relative,
                 polar_effective_rank=float(rank),
                 n_oracle_calls=0,
@@ -155,6 +198,12 @@ def rollout_transition_path(
                 selected_branch=branch,
                 branch_images=branches,
                 wall_time_ms=0.0,
+                proposal_calls=None
+                if chain.calls_at_proposal is None
+                else chain.calls_at_proposal - calls_before,
+                proposal_ms=None
+                if chain.proposal_finished is None
+                else 1000 * (chain.proposal_finished - start),
             )
     best.n_oracle_calls = oracle.force_calls - calls_before
     best.wall_time_ms = 1000 * (perf_counter() - start)
@@ -164,7 +213,9 @@ def rollout_transition_path(
 def _neb_summary(band: NEBResult) -> dict:
     positions = torch.from_numpy(np.stack([im.positions for im in band.images]))
     energies = torch.tensor(band.energies_eV, dtype=positions.dtype)
-    normal, _ = neb_components(positions, energies, torch.from_numpy(band.forces))
+    normal, _ = neb_components(
+        positions, energies, torch.from_numpy(band.forces), free_mask_from_atoms(band.images[0])
+    )
     return dict(
         energies_eV=band.energies_eV,
         evaluated_barrier_eV=float(energies.max() - energies[0]),
@@ -222,7 +273,7 @@ def compare_with_ase_neb(
     def compare(metrics, images):
         error = metrics["evaluated_barrier_eV"] - ref["evaluated_barrier_eV"]
         saddle = images[metrics["saddle_index"]]
-        delta = align_states(ref_saddle, saddle).displacement
+        delta = align_states(ref_saddle, saddle).displacement[free_mask_from_atoms(ref_saddle)]
         metrics.update(
             barrier_error_meV=abs(error) * 1000,
             saddle_rmsd_A=float(delta.square().sum(-1).mean().sqrt()),

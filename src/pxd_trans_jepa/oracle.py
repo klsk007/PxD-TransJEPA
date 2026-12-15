@@ -17,22 +17,31 @@ from torch import Tensor, nn
 from pxd_epc.graph import DifferentiableCrystalGraph, build_crystal_graph, find_periodic_neighbors
 from pxd_world import PxDEPCConfig, PxDEPCModel, PxDWorldModel, VariationalSCFConfig
 
+from .alignment import free_mask_from_atoms
+from .datasets import clean_geometry
+
 
 @dataclass
 class _MassGraph(DifferentiableCrystalGraph):
     """Carry isotope masses between successive differentiable evaluations."""
 
     masses: Tensor
+    free_mask: Tensor | None = None
 
     def to(self, device=None, dtype=None) -> _MassGraph:
         graph = super().to(device=device, dtype=dtype)
-        return _MassGraph(**vars(graph), masses=self.masses.to(graph.pos))
+        free = self.free_mask
+        return _MassGraph(
+            **vars(graph),
+            masses=self.masses.to(graph.pos),
+            free_mask=None if free is None else free.to(graph.pos.device),
+        )
 
 
-def _autograd_tensor(t: Tensor) -> Tensor:
+def _autograd_tensor(t: Tensor | None) -> Tensor | None:
     # A graph built inside inference_mode can contain integer indices that
     # cannot be saved for a subsequent force backward, even under enable_grad.
-    return t.clone() if torch.is_inference(t) else t
+    return t.clone() if t is not None and torch.is_inference(t) else t
 
 
 @dataclass(frozen=True)
@@ -66,6 +75,7 @@ class ElectroAtomicState:
     cutoff: float
     scf_iters: int | None = None
     scf_residual_rms: Tensor | None = None
+    free_mask: Tensor | None = None
 
     def graph_at(self, pos: Tensor, cell: Tensor | None = None) -> DifferentiableCrystalGraph:
         """Rebuild discrete connectivity, preserving both coordinate graphs.
@@ -90,6 +100,7 @@ class ElectroAtomicState:
             torch.as_tensor(edge, device=pos.device),
             torch.as_tensor(shifts, dtype=pos.dtype, device=pos.device),
             self.masses,
+            self.free_mask,
         )
 
 
@@ -114,6 +125,33 @@ class FrozenPxDOracle(nn.Module):
                     auxiliary.zero_grad(set_to_none=True)
                     auxiliary.requires_grad_(False).eval()
         self.eval()
+
+    @classmethod
+    def universal_bridge(
+        cls,
+        eqv3_checkpoint: str | Path,
+        pxd_bridge_checkpoint: str | Path,
+        eden_yaml_path: str | Path,
+        *,
+        device: torch.device | str = "cuda",
+        dtype: torch.dtype = torch.float32,
+    ) -> FrozenPxDOracle:
+        """Frozen OMat24 energies and forces with warm-start DFT-1616 multipoles."""
+        if dtype != torch.float32:
+            raise ValueError("The upstream OMat24 EqV3 backbone requires torch.float32")
+        model = PxDEPCModel(
+            config=PxDEPCConfig(backbone_type="eqv3", decoder_type="edengnn"),
+            eqv3_checkpoint=eqv3_checkpoint,
+            eden_yaml_path=eden_yaml_path,
+            device=device,
+            strict_eqv3_sha256=True,
+        )
+        loaded = model.load_pxd_bridge_checkpoint(pxd_bridge_checkpoint)
+        if not loaded["loaded_decoder"]:
+            raise ValueError("Universal bridge checkpoint is missing the trained Eden decoder")
+        oracle = cls(model)
+        oracle._universal = True
+        return oracle
 
     @classmethod
     def standalone(
@@ -193,7 +231,11 @@ class FrozenPxDOracle(nn.Module):
         Sternheimer/PCG response, independently of parameter training mode.
         Even detached force evaluation needs first derivatives internally.
         """
+        free = None
         if isinstance(atoms_or_graph, Atoms):
+            atoms_or_graph = clean_geometry(atoms_or_graph)
+            if atoms_or_graph.constraints:
+                free = free_mask_from_atoms(atoms_or_graph, self.device)
             graph = build_crystal_graph(
                 atoms_or_graph, cutoff=self.cutoff, device=self.device, dtype=self.dtype
             )
@@ -205,6 +247,7 @@ class FrozenPxDOracle(nn.Module):
             )
             if isinstance(graph, _MassGraph):
                 masses = graph.masses
+                free = graph.free_mask
             else:
                 masses = graph.pos.new_tensor(atomic_masses)[graph.z]
         else:
@@ -267,6 +310,7 @@ class FrozenPxDOracle(nn.Module):
             cutoff=self.cutoff,
             scf_iters=out.get("scf_iters"),
             scf_residual_rms=out.get("scf_residual_rms"),
+            free_mask=free,
         )
         if create_graph:
             return state
@@ -278,5 +322,46 @@ class FrozenPxDOracle(nn.Module):
                 if isinstance(value := getattr(state, f.name), Tensor)
             },
         )
+
+    def _batch(self, images, *, features):
+        from ._warmstart import warm_batch
+
+        if not images:
+            return []
+        if not getattr(self, "_universal", False):
+            states = [self.extract_state(clean_geometry(a)) for a in images]
+            if features:
+                return states
+            return [(float(s.energy), s.forces.cpu().numpy()) for s in states]
+        if len(images) == 1 or sum(map(len, images)) <= 175:
+            try:
+                return warm_batch(self, images, features=features)
+            except torch.cuda.OutOfMemoryError:
+                if len(images) == 1 and any(
+                    self.model.backbone.model.gradient_checkpointing_block_list
+                ):
+                    raise
+            torch.cuda.empty_cache()
+            if len(images) == 1:
+                # Recompute transformer blocks in backward for dense crystals.
+                backbone = self.model.backbone.model
+                flags = backbone.gradient_checkpointing_block_list
+                try:
+                    backbone.gradient_checkpointing_block_list = [1] * len(flags)
+                    return warm_batch(self, images, features=features)
+                finally:
+                    backbone.gradient_checkpointing_block_list = flags
+        mid = len(images) // 2
+        return self._batch(images[:mid], features=features) + self._batch(
+            images[mid:], features=features
+        )
+
+    def energy_forces_batch(self, images):
+        """Return eV and eV/Å per geometry. Count one force evaluation per image."""
+        return self._batch(images, features=False)
+
+    def extract_states(self, images):
+        """Detached electro-atomic states for independent periodic structures."""
+        return self._batch(images, features=True)
 
     forward = extract_state

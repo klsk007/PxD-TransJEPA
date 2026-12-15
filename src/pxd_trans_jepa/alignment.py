@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Literal
 import numpy as np
 import torch
 from ase import Atoms
+from ase.constraints import FixAtoms
 from pxd_epc.graph import minimum_image_displacement as _lll_mid
 from pxd_epc.graph import validate_periodic_atoms
 from scipy.optimize import linear_sum_assignment
@@ -23,12 +24,26 @@ if TYPE_CHECKING:
     from .oracle import ElectroAtomicState
 
 
+FIXED_ATOL_A = 1e-5
+
+
+def free_mask_from_atoms(atoms: Atoms, device=None) -> Tensor:
+    """Return a Boolean site mask for the union of ASE FixAtoms constraints."""
+    free = np.ones(len(atoms), dtype=bool)
+    for constraint in atoms.constraints:
+        if not isinstance(constraint, FixAtoms):
+            raise ValueError("Only ASE FixAtoms constraints are supported")
+        free[constraint.get_indices()] = False
+    return torch.as_tensor(free, device=device)
+
+
 @dataclass(frozen=True)
 class _Geometry:
     pos: Tensor
     cell: Tensor
     z: Tensor
     masses: Tensor
+    free_mask: Tensor | None
 
     @classmethod
     def from_atoms(cls, atoms: Atoms) -> _Geometry:
@@ -41,13 +56,25 @@ class _Geometry:
             torch.as_tensor(atoms.cell.array, dtype=torch.float64),
             torch.as_tensor(atoms.numbers, dtype=torch.long),
             torch.as_tensor(masses, dtype=torch.float64),
+            free_mask_from_atoms(atoms) if atoms.constraints else None,
         )
 
 
-def remove_acoustic_translation(disp: Tensor, masses: Tensor) -> Tensor:
-    """Project (..., N, 3) Cartesian steps onto the zero-COM subspace."""
+def remove_acoustic_translation(
+    disp: Tensor, masses: Tensor, free_mask: Tensor | None = None
+) -> Tensor:
+    """Project (..., N, 3) steps into the unconstrained or anchored frame.
+
+    A fixed substrate defines the origin, so all free-site motion survives.
+    With no fixed sites the mass-weighted translation is projected out.
+    """
     if disp.shape[-2:] != (masses.numel(), 3):
         raise ValueError("Expected one mass per atomic displacement")
+    if free_mask is not None:
+        if free_mask.dtype != torch.bool or free_mask.shape != (masses.numel(),):
+            raise ValueError("Expected a Boolean free_mask with one entry per atom")
+        if not free_mask.all():
+            return disp.masked_fill(~free_mask.to(disp.device)[:, None], 0)
     m = masses.to(disp).reshape(-1, 1)
     return disp - (disp * m).sum(dim=-2, keepdim=True) / m.sum()
 
@@ -116,6 +143,33 @@ def minimum_image_displacement(pos_a: Tensor, pos_b: Tensor, cell: Tensor) -> Te
     return delta - (shift @ cell).reshape_as(delta)
 
 
+def _common_free_mask(current, target) -> Tensor | None:
+    """Check fixed Cartesian sites, allowing equivalent periodic images."""
+    a = getattr(current, "free_mask", None)
+    b = getattr(target, "free_mask", None)
+    if a is None and b is None:
+        return None
+    if a is None:
+        a = torch.ones_like(current.z, dtype=torch.bool)
+    if b is None:
+        b = torch.ones_like(target.z, dtype=torch.bool)
+    if a.dtype != torch.bool or b.dtype != torch.bool or a.shape != current.z.shape:
+        raise ValueError("Expected a Boolean free_mask with one entry per atom")
+    if not torch.equal(a, b):
+        raise ValueError("FixAtoms sites must match between endpoints")
+    if a.all():
+        return None
+    fixed = ~a
+    if not torch.equal(current.z[fixed], target.z[fixed]):
+        raise ValueError("Fixed species must agree at each fixed site")
+    first, last = current.pos[fixed], target.pos[fixed]
+    if not torch.equal(first, last):
+        delta = minimum_image_displacement(last, first, target.cell)
+        if (delta.norm(dim=-1) > FIXED_ATOL_A).any():
+            raise ValueError("Fixed coordinates differ between endpoints")
+    return a
+
+
 @dataclass(frozen=True)
 class Alignment:
     """Target in the frame and site order of the current structure.
@@ -151,8 +205,9 @@ def unwrapped_alignment(current: ElectroAtomicState, target: ElectroAtomicState)
     """
     if not torch.equal(current.z, target.z) or not torch.equal(current.cell, target.cell):
         raise ValueError("Unwrapped pairs require a common species order and fixed cell")
+    free = _common_free_mask(current, target)
     return Alignment(
-        remove_acoustic_translation(target.pos - current.pos, current.masses),
+        remove_acoustic_translation(target.pos - current.pos, current.masses, free),
         torch.zeros_like(current.cell),
         torch.arange(len(current.z), device=current.pos.device),
     )
@@ -200,8 +255,9 @@ def align_states(
     The cost is squared distance (Å²) plus beta times squared scalar-feature
     distance (defaults to s_1 for oracle states). Two ASE Atoms endpoints
     use FP64 on CPU. Temperature uses the same units as the cost.
-    Subtract the mass-weighted translation after matching. As in NEB, use a
-    common cell origin and small enough steps to resolve the desired winding.
+    Fixed sites retain their indices and anchor the origin. Subtract the
+    mass-weighted translation only for all-free systems. Use a common cell
+    origin and small enough steps to resolve the desired winding.
     """
     if method not in ("hungarian", "sinkhorn"):
         raise ValueError("method must be 'hungarian' or 'sinkhorn'")
@@ -220,6 +276,7 @@ def align_states(
     species = current.z.detach().cpu().numpy()[src]
     if len(src) == 0 or not np.array_equal(species, target.z.detach().cpu().numpy()[dst]):
         raise ValueError("Endpoints must have identical, nonempty species counts")
+    free = _common_free_mask(current, target)
     if beta:
         if current_features is None:
             current_features = current.s_1
@@ -230,9 +287,16 @@ def align_states(
 
     device = current.pos.device
     mapped = target.pos @ torch.linalg.solve(target.cell, current.cell)
-    displacement = torch.empty_like(current.pos)
-    permutation = torch.empty(len(src), dtype=torch.long, device=device)
+    displacement = torch.zeros_like(current.pos)
+    permutation = torch.arange(len(src), device=device)
     transport = current.pos.new_zeros(len(src), len(src)) if method == "sinkhorn" else None
+    if free is not None:
+        if transport is not None:
+            transport.diagonal()[~free] = 1
+        # Filtering preserves canonical order within each species block.
+        movable = free.cpu().numpy()
+        species = species[movable[src]]
+        src, dst = src[movable[src]], dst[movable[dst]]
     for z in np.unique(species):
         i = torch.as_tensor(src[species == z], device=device)
         j = torch.as_tensor(dst[species == z], device=device)
@@ -264,7 +328,7 @@ def align_states(
             transport[i[:, None], j[None, :]] = plan
             displacement[i] = (plan.unsqueeze(-1) * vectors).sum(dim=1)
     return Alignment(
-        remove_acoustic_translation(displacement, current.masses),
+        remove_acoustic_translation(displacement, current.masses, free),
         symmetric_strain(current.cell, target.cell),
         permutation,
         transport,
@@ -282,4 +346,7 @@ def aligned_atoms(a: Atoms, b: Atoms) -> Atoms:
     result = b[alignment.permutation.numpy()]
     positions = a.positions + alignment.displacement.numpy()
     result.positions[:] = positions @ np.linalg.solve(a.cell.array, b.cell.array)
+    if a.constraints:
+        fixed = ~free_mask_from_atoms(a).numpy()
+        result.positions[fixed] = a.positions[fixed]
     return result

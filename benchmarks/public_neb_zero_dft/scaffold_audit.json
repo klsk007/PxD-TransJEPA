@@ -1,0 +1,22 @@
+{
+  "A": {
+    "converged": 1461,
+    "train": 1220,
+    "new_training_frames": 4272,
+    "val": 241,
+    "max_idpp_iterations": 23,
+    "min_train_idpp_pair_A": 1.181238607112937,
+    "max_train_idpp_step_A": 1.5684786129329706,
+    "above_old_limit": 1182
+  },
+  "B": {
+    "converged": 323,
+    "train": 260,
+    "new_training_frames": 2080,
+    "val": 63,
+    "max_idpp_iterations": 21,
+    "min_train_idpp_pair_A": 0.9334174909717421,
+    "max_train_idpp_step_A": 1.4098455336928253,
+    "above_old_limit": 206
+  }
+}

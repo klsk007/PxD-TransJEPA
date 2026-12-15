@@ -11,8 +11,10 @@ from ase.calculators.calculator import Calculator, all_changes
 from ase.calculators.singlepoint import SinglePointCalculator
 from ase.mep import NEB
 from ase.optimize import BFGS
-from pxd_epc.graph import validate_periodic_atoms
+from pxd_epc.graph import minimum_image_displacement, validate_periodic_atoms
 
+from .alignment import FIXED_ATOL_A, free_mask_from_atoms
+from .datasets import clean_geometry
 from .oracle import FrozenPxDOracle
 
 
@@ -42,7 +44,7 @@ class _ImageCalculator(Calculator):
 
     def calculate(self, atoms=None, properties=("energy",), system_changes=all_changes):
         super().calculate(atoms, properties, system_changes)
-        state = self.oracle.extract_state(self.atoms, compute_forces=True)
+        state = self.oracle.extract_state(clean_geometry(self.atoms), compute_forces=True)
         self.calls += 1
         energy = float(state.energy)
         forces = state.forces.cpu().double().numpy()
@@ -77,23 +79,32 @@ def run_neb(
         raise ValueError("interpolation must be None, 'linear' or 'idpp'")
     if steps < 0 or min(fmax, spring, alpha, maxstep) <= 0:
         raise ValueError("Require nonnegative steps and positive fmax, spring, alpha and maxstep")
+    free = free_mask_from_atoms(images[0]).numpy()
+    if not free.any():
+        raise ValueError("NEB requires at least one free atom")
+    anchors = images[0].positions[~free]
     band = []
     for image in images:
         validate_periodic_atoms(image)
-        if image.constraints:
-            raise ValueError("This NEB comparison requires unconstrained images")
+        if not np.array_equal(free_mask_from_atoms(image).numpy(), free):
+            raise ValueError("FixAtoms sites must match throughout the NEB band")
         if not np.allclose(image.cell.array, images[0].cell.array, rtol=0, atol=1e-8):
             raise ValueError("ASE NEB requires a fixed periodic cell")
         if not np.array_equal(image.numbers, images[0].numbers):
             raise ValueError("NEB requires consistent atom ordering")
         frame = image.copy()
+        if len(anchors):
+            delta = minimum_image_displacement(frame.positions[~free], anchors, frame.cell.array)
+            if (np.linalg.norm(delta, axis=1) > FIXED_ATOL_A).any():
+                raise ValueError("Fixed coordinates differ between NEB images")
+            frame.positions[~free] = anchors
         frame.calc = _ImageCalculator(oracle)
         band.append(frame)
 
     neb = NEB(band, k=spring, method="improvedtangent", climb=False)
     if interpolation is not None:
         # The optional IDPP minimization uses its own potential, without CI.
-        neb.interpolate(method=interpolation, mic=True)
+        neb.interpolate(method=interpolation, mic=True, apply_constraint=True)
     neb.climb = climb
     with BFGS(neb, logfile=None, alpha=alpha, maxstep=maxstep) as opt:
         converged = opt.run(fmax=fmax, steps=steps)
