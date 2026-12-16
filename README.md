@@ -1,5 +1,9 @@
 # PxD-TransJEPA
 
+[![arXiv](https://img.shields.io/badge/arXiv-2612.24987-b31b1b.svg)](https://arxiv.org/abs/2612.24987)
+
+> **Paper**: Xin Chen, *Don't Open the Box: Evolving Matter in Latent Space with Self-Consistent Electro-Atomic World Models*, [arXiv:2612.24987](https://arxiv.org/abs/2612.24987) (2026).
+
 **Version 0.3.1** learns periodic crystal transition paths on a frozen
 [PxD-World](https://github.com/klsk007/PxD-World) potential. Given two ASE
 structures, it generates a band of images, evaluates its energy barrier, and
@@ -1361,3 +1365,22 @@ and grid error normalizations. It also tests an isolated endpoint replay.
 Regenerating raw SCF and DFT data requires the compute-node jobs above.
 
 [MIT license](LICENSE)
+
+
+---
+
+## Citation
+
+If you use this code or pretrained checkpoints in your research, please cite:
+
+```bibtex
+@misc{Chen2026PxDWorld,
+  author        = {Xin Chen},
+  title         = {Don't Open the Box: Evolving Matter in Latent Space with Self-Consistent Electro-Atomic World Models},
+  year          = {2026},
+  eprint        = {2612.24987},
+  archivePrefix = {arXiv},
+  primaryClass  = {cond-mat.mtrl-sci},
+  url           = {https://arxiv.org/abs/2612.24987}
+}
+```
