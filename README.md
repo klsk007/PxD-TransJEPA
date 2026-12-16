@@ -4,6 +4,10 @@
 
 > **Paper**: Xin Chen, *Don't Open the Box: Evolving Matter in Latent Space with Self-Consistent Electro-Atomic World Models*, [arXiv:2612.24987](https://arxiv.org/abs/2612.24987) (2026).
 
+### Animated Demonstration: One-Pass Bidirectional Latent Transition-State Inference
+![One-pass bidirectional latent transition-state inference in Li23Bi8O24 (PxD-TransJEPA)](docs/assets/transjepa_onepass_pathway.gif)
+*Held-out $\mathrm{Li^+}$ migration pathway in $\mathrm{Li_{23}Bi_8O_{24}}$ (`PxD-TransJEPA v0.3.1`): one-pass bidirectional $O(3)$-equivariant latent inference proposes the 3D saddle trajectory, monotonic committor $q(s)$, live electro-atomic multipole breathing $\|\Delta \mathbf{c}_*(s)\|_F$, and direct scalar barrier readout with zero NEB relaxation loops ($13.2\times$--$49.5\times$ fewer force calls than converged CI-NEB).*
+
 **Version 0.3.1** learns periodic crystal transition paths on a frozen
 [PxD-World](https://github.com/klsk007/PxD-World) potential. Given two ASE
 structures, it generates a band of images, evaluates its energy barrier, and
